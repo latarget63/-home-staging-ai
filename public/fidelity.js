@@ -96,5 +96,56 @@ function calibrateRoom(a,b,w,h){
    }
   }
  }
- return {pixels:out,anchors:anchors.length,used,delta,samples:samples.length};
+ return {...finishRoom(a,out,w,h),pixels:out,anchors:anchors.length,used,delta,samples:samples.length};
+}
+
+// Estimate yellow drift on shared, near-neutral surfaces. Keep warm wood intact.
+function finishRoom(a,out,w,h){
+ const clamp=v=>Math.min(1,Math.max(0,v));
+ const yellow=(d,p)=>(d[p]+d[p+1])*.5-d[p+2];
+ const luma=(d,p)=>(d[p]*2+d[p+1]*5+d[p+2])/8;
+ const stride=w*4;
+ const shifts=[];
+ let originalEnergy=0,renderEnergy=0,count=0;
+ for(let y=2;y<h*.60;y+=4)for(let x=2;x<w-2;x+=4){
+  const p=y*stride+x*4;
+  if(a[p+1]<65||a[p+1]>238||Math.abs(a[p+1]-out[p+1])>25||
+     Math.abs(a[p]-a[p+1])>24||Math.abs(out[p]-out[p+1])>26||
+     Math.abs(yellow(a,p))>30||Math.abs(yellow(out,p))>38)continue;
+  const drift=yellow(out,p)-yellow(a,p);
+  if(Math.abs(drift)>16)continue;
+  shifts.push(drift);
+  const energy=d=>Math.abs(4*d[p+1]-d[p-3]-d[p+5]-d[p+1-stride]-d[p+1+stride]);
+  const before=energy(a),after=energy(out);
+  if(Math.max(before,after)>=5){
+   originalEnergy+=Math.min(before,55);renderEnergy+=Math.min(after,55);count++;
+  }
+ }
+ shifts.sort((x,y)=>x-y);
+ const med=shifts[shifts.length>>1];
+ const tint=shifts.length>w*h*.002&&med>=2&&shifts[Math.floor(shifts.length*.30)]>0?Math.min(8,med):0;
+ const sharp=count>80 && originalEnergy>0 ? .85*clamp((originalEnergy-renderEnergy)/originalEnergy*2):0;
+ if(!sharp&&!tint)return {sharp,tint};
+ // Luminance only, with a noise threshold and capped contrast to limit halos.
+ const light=new Float32Array(w*h);
+ for(let i=0;i<light.length;i++)light[i]=luma(out,4*i);
+ const blur=new Float32Array(light.length);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x;
+  blur[i]=(light[i]*6+4*(light[i-Number(x>0)]+light[i+Number(x<w-1)])+
+   light[i-Math.min(2,x)]+light[i+Math.min(2,w-1-x)])/16;
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,p=4*i;
+  const base=(blur[i]*6+4*(blur[i-w*(y>0)]+blur[i+w*(y<h-1)])+
+   blur[i-w*Math.min(2,y)]+blur[i+w*Math.min(2,h-1-y)])/16;
+  const high=light[i]-base;
+  const boost=sharp*Math.sign(high)*Math.min(11,Math.max(0,Math.abs(high)-.75));
+  const balance=tint*clamp((52-Math.abs(yellow(out,p)))/20)*
+   clamp((45-Math.abs(out[p]-out[p+1]))/20)*clamp(light[i]/60)*clamp((255-light[i])/24);
+  out[p]+=boost-balance*.17;
+  out[p+1]+=boost-balance*.17;
+  out[p+2]+=boost+balance*.83;
+ }
+ return {sharp,tint};
 }
