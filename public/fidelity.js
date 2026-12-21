@@ -341,6 +341,7 @@ function repairMuralRoom(original,out,w,h){
    }
   }
  }
+ alignBedroomSkirting(result,original);
  return {result,rail:rail(207),drawSocket:socket<=19};
 }
 
@@ -366,7 +367,7 @@ function applyMuralPrint(out,paper,original){
  const stride=1067;
  const ramp=v=>Math.max(0,Math.min(1,v));
  for(let y=337;y<800;y++)for(let x=y<565?643:1010;x<1067;x++){
-  const base=452+.27*(x-650);
+  const base=muralBase(x);
   const boundary=x<705?397:x<726?396-(x-705)*.38:x<730?348:348+(x-730)*.104;
   let opacity=ramp((y-boundary+2)/3);
   if(x>970&&y<456){
@@ -375,7 +376,7 @@ function applyMuralPrint(out,paper,original){
     y>394?ramp((15-Math.abs(x-stem))/4):0);
    opacity*=Math.max(occluded,ramp((y-450)/6),ramp((977-x)/7));
   }
-  opacity*=ramp((x-(654-(y-230)*.03))/2)*ramp((1067-.056*y-x)/2)*ramp((base-y)/2);
+  opacity*=ramp((x-(654-(y-230)*.03))/2)*ramp((1067-.056*y-x)/2)*ramp((base-y+.35)/1.4);
   if(x>=1067-.058*y&&y>=375){
    const p=(y*stride+x)*4;
    if(original[p]-original[p+1]>60){out.set(original.subarray(p,p+3),p);continue}
@@ -408,4 +409,63 @@ function isNewYorkPrint(pixels){
    for(let c=0;c<3;c++)avg[c]+=pixels[4*(j*1000+i)+c]/256;
   return avg.every((n,c)=>Math.abs(n-ref[c])<28);
  });
+}
+
+// Both runs meet at the back corner in the calibrated 1067 x 800 view.
+// Use the same edge when clipping the optional print.
+function muralBase(x){
+ return 450+(x-650)*(x<650?-.207:.267);
+}
+function alignBedroomSkirting(pixels,original){
+ const src=pixels.slice(),clamp=v=>Math.min(1,Math.max(0,v));
+ const at=(x,y)=>4*(Math.round(y)*1067+Math.round(x));
+ function blend(p,q,alpha,shade=0){
+  for(let c=0;c<3;c++)pixels[p+c]+=alpha*(src[q+c]+shade-pixels[p+c]);
+ }
+ // Keep the curtain in front of the rail and stop at the red door jamb.
+ for(let x=86;x<1067;x++){
+  const right=x>=650,top=muralBase(x);
+  const height=right?11+(x-650)*.013:11+(650-x)*.009;
+  const edge=x<410?clamp((x-86)/6)*clamp((355-x)/5):clamp((x-580)/4);
+  if(!edge)continue;
+  for(let y=Math.floor(Math.min(410,top-22));y<(x>1015?800:Math.ceil(top+height+27));y++){
+   const p=at(x,y),d=y-top;
+   if(x>1015&&x>=1067-y*.053&&y>430){
+    pixels.set(original.subarray(p,p+3),p);continue;
+   }
+   if(y>top+height+26)continue;
+   const jamb=clamp((1069-y*.053-x)/2);
+   const weight=edge*jamb;
+   if(!weight)continue;
+   if(!right&&d<0){
+    // Fill the gap above a shifted rail with brickwork from the same wall.
+    const a=clamp((d+14)/6);
+    if(a>0)blend(p,at(x,y-30),weight*a,-4);
+    if(x>620&&x<650&&y>414&&y<444)
+     blend(p,at(x-30,y+6),clamp((x-620)/7)*clamp((y-414)/6)*clamp((444-y)/6),-4);
+   }
+   if(right&&x>963&&y>=445&&d<1){
+    // Continue the neighboring facade over any remaining bedside drawer.
+    const a=clamp((x-963)/12)*clamp((y-445)/10);
+    blend(p,at(x-78,y-21),weight*a);
+   }
+   const along=right?clamp((x-650)/235):clamp((x-86)/290);
+   const tone=right?70+50*along:68+22*along;
+   const t=d/height;
+   const alpha=weight*clamp(.65+d*.72)*clamp(.65+(height-d)*.72);
+   if(d>=height){
+    const dist=d-height;
+    const reach=right&&x>961?10+clamp((x-961)/14)*15:10;
+    const a=weight*clamp((reach-dist)/(reach*.65));
+    if(a>0)blend(p,at(x,y+reach+3),a,-Math.max(0,12-dist));
+   }
+   if(alpha>0){
+    const shade=tone-7*t+9*clamp(1-d/1.5)-10*clamp(1-(height-d)/2);
+    const texture=src[at(x,top+height*.48)+1]-src[at(x-2,top+height*.48)+1];
+    const value=shade+Math.max(-2,Math.min(2,texture*.5))+Math.sin(x*13+y*2)*.7;
+    const color=[value+9,value,value-2];
+    for(let c=0;c<3;c++)pixels[p+c]+=alpha*(color[c]-pixels[p+c]);
+   }
+  }
+ }
 }
