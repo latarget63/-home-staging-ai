@@ -67,7 +67,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.4</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez les meubles et les tapis en conservant les rideaux et les revêtements de la pièce.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.5</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez les meubles et les tapis en conservant les rideaux et les revêtements de la pièce.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
 <label for="engine">Moteur de reconstruction</label><select id="engine"><option value="flux">FLUX 4B · standard</option><option value="quality" selected>FLUX 9B · haute qualité</option><option value="lama">LaMa · automatique local</option></select><small id="hint"></small>
 <details id="advanced"><summary>Retouche ciblée et détection</summary><button id="autoMask" type="button" disabled>Détecter automatiquement les meubles</button><small>Analyse locale gratuite. Vérifie la sélection rouge avant de générer.</small><div id="autoProgress" role="status" aria-live="polite" style="font-size:.85rem;margin:8px 0"></div><label><input id="targeted" type="checkbox"> Retouche ciblée (fidélité maximale)</label><small>Peins les meubles et leurs ombres sur la photo. Les pixels hors sélection restent originaux.</small><div id="maskTools" hidden><label><input id="smoothFloor" type="checkbox" checked style="width:auto"> Atténuer les taches de parquet générées</label><small>Correction prudente des points sombres isolés dans les zones reconstruites.</small><label><input id="samEnabled" type="checkbox" checked style="width:auto"> Détection hybride SegFormer + OWL-ViT + SAM</label><small>Activé par défaut : un seul clic de détection lance les deux modèles. Les outils manuels restent facultatifs.</small><button type="button" id="samClick">Sélectionner un meuble par clic (SAM)</button><div class="tools"><button id="samPlus" type="button">+ Inclure</button><button id="samMinus" type="button">− Exclure</button><button id="samDone" type="button">Valider le meuble</button></div><small>Clique plusieurs fois sur le même meuble. Maj + clic exclut une zone. Valide avant de passer au suivant.</small><label for="feather">Douceur des raccords (px)</label><input id="feather" type="range" min="0" max="12" value="4"><label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45"><div class="tools"><button id="clear" type="button">Effacer le masque</button><button id="paint" type="button">Peindre</button><button id="erase" type="button">Gomme</button></div></div></details><label for="password">Mot de passe privé</label><input id="password" type="password" autocomplete="current-password"><button id="generate" disabled>Générer</button><button type="button" id="stopLama" hidden>Annuler le calcul</button><p id="status" role="status"></p><details id="debugPanel"><summary>Diagnostic de détection</summary><pre id="diagnostics" style="white-space:pre-wrap;font-size:12px"></pre></details><small id="fluxNotice">Les générations FLUX utilisent ton quota Cloudflare et peuvent être facturées.</small></article><article><div class="panelHead"><h2>Avant / après</h2><div id="switcher" class="switch" role="group" aria-label="Affichage de la photo" hidden><button type="button" id="showBefore">Avant</button><button type="button" id="showSplit">Comparer</button><button type="button" id="showAfter">Après</button></div></div><div id="view"><span id="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
 <path opacity=".2" d="M2 14h296M2 163h296M18 2v175M282 2v175M87 24v132M212 24v132"/>
@@ -206,7 +206,7 @@ async function finishBedroom(ctx,original,useFloor){
   }
  }
  const differences=g.createImageData(1067,800);
- const fill=[];
+ const fill=[],visible=[];
  for(let x=55;x<1040;x++){
   const base=muralBase(x)+(x<650?11+(650-x)*.009:11+(x-650)*.013);
   for(let y=Math.ceil(base);y<800;y++){
@@ -218,6 +218,7 @@ async function finishBedroom(ctx,original,useFloor){
     if(wood[k+3]&&original[k]>original[k+2]+24){
      for(let j=0;j<3;j++)differences.data[k+j]=128+original[k+j]-wood[k+j];
      differences.data[k+3]=255;
+     visible.push(k);
     }
    }else if(useFloor){
     const q=wood[k+3]?k:x>895&&y>=750?k-4*64:x<98?k+4*65:k+4*1067*16;
@@ -229,17 +230,38 @@ async function finishBedroom(ctx,original,useFloor){
   }
  }
  if(fill.length){
-  // Diffuse the measured colour difference into occlusions only.
-  g.putImageData(differences,0,0);
-  const blurred=radius=>{
+  // The furnished photo contains cast shadows absent from the empty view.
+  // Estimate the lighting shift on exposed wood, excluding furniture,
+  // then remove only its dark component before blending across the seam.
+  const blurDifference=radius=>{
+   g.putImageData(differences,0,0);
    const tmp=document.createElement("canvas");tmp.width=1067;tmp.height=800;
    const b=tmp.getContext("2d");b.filter="blur("+radius+"px)";
    b.drawImage(c,0,0);return b.getImageData(0,0,1067,800).data;
   };
-  const near=blurred(6),far=blurred(46);
+  const lighting=blurDifference(8);
+  for(const k of visible){
+   // Fade out at the edge of the reference cutout around the watermark.
+   const x=(k/4)%1067,y=Math.floor(k/4268);
+   const fade=Math.min(1,Math.hypot(Math.max(0,902-x),Math.max(0,750-y))/35);
+   const weight=Math.min(1,lighting[k+3]/20)*fade;
+   const delta=.3*lighting[k]+.6*lighting[k+1]+.1*lighting[k+2]-128;
+   // Leave minor variations, specular highlights and the logo untouched.
+   const shadow=Math.min(1,Math.max(0,(-delta-5)/16))*weight;
+   if(!shadow)continue;
+   for(let j=0;j<3;j++){
+    const lift=Math.max(0,Math.min(96,124-lighting[k+j]))*shadow;
+    frame.data[k+j]+=lift;
+    differences.data[k+j]+=lift;
+   }
+  }
+  const near=blurDifference(6),far=blurDifference(46);
   for(const k of fill){
    const t=Math.min(1,near[k+3]/35),u=Math.min(1,far[k+3]/42);
-   for(let j=0;j<3;j++)frame.data[k+j]+=t*(near[k+j]-128)+(1-t)*u*(far[k+j]-128);
+   for(let j=0;j<3;j++){
+    const offset=t*(near[k+j]-128)+(1-t)*u*(far[k+j]-128);
+    frame.data[k+j]+=Math.max(-8,offset);
+   }
   }
  }
  ctx.putImageData(frame,0,0);
