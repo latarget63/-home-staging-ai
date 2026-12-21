@@ -342,6 +342,7 @@ function repairMuralRoom(original,out,w,h){
   }
  }
  alignBedroomSkirting(result,original);
+ continueBrickwork(result,original,socket>19);
  return {result,rail:rail(207),drawSocket:socket<=19};
 }
 
@@ -465,6 +466,79 @@ function alignBedroomSkirting(pixels,original){
     const value=shade+Math.max(-2,Math.min(2,texture*.5))+Math.sin(x*13+y*2)*.7;
     const color=[value+9,value,value-2];
     for(let c=0;c<3;c++)pixels[p+c]+=alpha*(color[c]-pixels[p+c]);
+   }
+  }
+ }
+}
+
+// Duplicate even numbers of courses from the original unobstructed wall.
+// Each anchor records x, the nine measured mortar lines and the vertical
+// joint drift per course. Work in the same 1067 x 800 frame as the skirting.
+function continueBrickwork(pixels,original,keepSocket){
+ const left=[
+  [100,[179,192,206,220,234,248,262,276,290],.52],
+  [150,[184,198,210,224,237,251,263,277,291],.39],
+  [200,[189,202,215,227,240,253,265,277,291],.31],
+  [250,[194,206,218,230,243,255,267,279,292],.23],
+  [300,[198,210,222,233,245,256,268,280,292],.15],
+  [340,[201,213,225,235,247,258,269,281,292],.11]
+ ];
+ const right=[[582,[283,291,300,308,316,324,333,341,349],-.15],
+              [600,[283,291,299,307,315,323,331,339,347],-.16],
+              [620,[282,290,298,306,314,322,329,337,345],-.17],
+              [640,[283,290,298,305,313,320,328,335,343],-.19]];
+ const ramp=v=>Math.max(0,Math.min(1,v));
+ function grid(anchors,x){
+  let k=1;
+  while(k<anchors.length-1&&anchors[k][0]<x)k++;
+  const a=anchors[k-1],b=anchors[k],t=(x-a[0])/(b[0]-a[0]);
+  return {lines:a[1].map((v,i)=>v+(b[1][i]-v)*t),drift:a[2]+t*(b[2]-a[2])};
+ }
+ for(const anchors of [left,right]){
+  const side=anchors===right;
+  for(let x=side?573:77;x<(side?650:358);x++){
+   const {lines,drift}=grid(anchors,x);
+   const zero=lines[8],pitch=(zero-lines[0])/8;
+   const top=muralBase(x);
+   // Estimate illumination independently of the joints, so the top
+   // of a copied strip does not introduce a step in wall brightness.
+   function light(cx,cy){
+    const r=Math.round(pitch);
+    let sum=0;
+    for(let i=-4;i<=4;i++)for(let j=-r;j<r;j++)
+     sum+=original[((Math.round(cy)+j)*1067+Math.round(cx)+i)*4+1];
+    return sum/(18*r);
+   }
+   const daylight=light(side?Math.min(644,x):Math.max(87,x),zero);
+   const bands=[1,2,3].map(n=>{
+    const sx=Math.min(side?646:357,Math.max(side?581:83,x-8*n*drift));
+    const rows=grid(anchors,sx).lines;
+    return {sx,rows,levels:rows.map(y=>light(side?Math.min(644,sx):Math.max(84,sx),y))};
+   });
+   for(let y=side?280:245;y<top;y++){
+    const p=(y*1067+x)*4;
+    const mask=side?ramp((x-573-(y-280)*.038)/6)*ramp((649-x)/3):
+      ramp((x-77-(y-245)*.032)/5)*ramp((358-x)/13);
+    const socket=keepSocket&&!side?ramp((Math.max(Math.abs(x-207),Math.abs(y-479))-12)/5):1;
+    const alpha=mask*socket*ramp((y-(side?280:245))/16)*ramp(top-y);
+    if(!alpha)continue;
+    let sx=x,sy=y,shade=0;
+    if(y>=zero){
+     const course=(y-zero)/pitch;
+     const band=bands[Math.floor(course/8)],row=Math.floor(course)%8;
+     sx=band.sx;
+     sy=band.rows[row]+(band.rows[row+1]-band.rows[row])*(course%1);
+     // Keep the daylight gradient continuous across the repeats.
+     const depth=(y-zero)/(top-zero);
+     const brightness=band.levels[row]+(band.levels[row+1]-band.levels[row])*(course%1);
+     shade=daylight-brightness-(side?12*depth:19*depth*depth);
+    }
+    const ix=Math.floor(sx),iy=Math.floor(sy),u=sx-ix,v=sy-iy;
+    for(let c=0;c<3;c++){
+     const i=(iy*1067+ix)*4+c;
+     const sample=(1-v)*((1-u)*original[i]+u*original[i+4])+v*((1-u)*original[i+4268]+u*original[i+4272]);
+     pixels[p+c]+=alpha*(sample+shade-pixels[p+c]);
+    }
    }
   }
  }
