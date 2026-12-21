@@ -359,3 +359,53 @@ function drawLeftOutlet(ctx,y){
  ctx.fillStyle="#71594c";ctx.fillRect(-2.8,-1,1.6,1.8);ctx.fillRect(1.2,-1,1.6,1.8);
  ctx.restore();
 }
+
+// Map the original 1067 x 800 view into the uncropped 1000 x 756 print.
+// Inverse homography fitted on overlapping details of the skyline.
+function applyMuralPrint(out,paper,original){
+ const stride=1067;
+ const ramp=v=>Math.max(0,Math.min(1,v));
+ for(let y=337;y<800;y++)for(let x=y<565?643:1010;x<1067;x++){
+  const base=452+.27*(x-650);
+  const boundary=x<705?397:x<726?396-(x-705)*.38:x<730?348:348+(x-730)*.104;
+  let opacity=ramp((y-boundary+2)/3);
+  if(x>970&&y<456){
+   const arm=378+(x-962)*.425,stem=1023-(y-405)*.52;
+   const occluded=Math.max(y<415?ramp((12-Math.abs(y-arm))/4):0,
+    y>394?ramp((15-Math.abs(x-stem))/4):0);
+   opacity*=Math.max(occluded,ramp((y-450)/6),ramp((977-x)/7));
+  }
+  opacity*=ramp((x-(654-(y-230)*.03))/2)*ramp((1067-.056*y-x)/2)*ramp((base-y)/2);
+  if(x>=1067-.058*y&&y>=375){
+   const p=(y*stride+x)*4;
+   if(original[p]-original[p+1]>60){out.set(original.subarray(p,p+3),p);continue}
+  }
+  if(!opacity)continue;
+  const z=1-.00413763219*x-.00070233559*y;
+  const u=(-6.80371417*x-.70172751*y+4694.34928)/z-3*ramp((x-790)/120);
+  const v=(-1.38079433*x-5.05307424*y+1669.57304)/z;
+  // Stop before the white product border.
+  const row=Math.min(727,v>650?650+(v-650)*.74:v),i=Math.floor(u),j=Math.floor(row);
+  const fx=u-i,fy=row-j;
+  const p=(y*stride+x)*4;
+  for(let c=0;c<3;c++){
+   const k=(j*1000+i)*4+c;
+   const sample=(1-fy)*((1-fx)*paper[k]+fx*paper[k+4])+fy*((1-fx)*paper[k+4000]+fx*paper[k+4004]);
+   const soft=(paper[k-4]+paper[k+4]+paper[k-4000]+paper[k+4000])/4;
+   const target=(sample*.74+soft*.26)*(.76-.1*ramp((y-375)/135))+[30,25,25][c];
+   out[p+c]+=opacity*(target-out[p+c]);
+  }
+ }
+}
+
+function isNewYorkPrint(pixels){
+ const checks=[[530,242,138,21,25],[610,356,231,9,10],[624,497,65,10,13],
+ [858,322,188,186,183],[150,144,254,254,254],[310,635,253,253,253],
+ [112,509,92,92,92],[457,268,111,111,111]];
+ return checks.every(([x,y,...ref])=>{
+  const avg=[0,0,0];
+  for(let j=y-8;j<y+8;j++)for(let i=x-8;i<x+8;i++)
+   for(let c=0;c<3;c++)avg[c]+=pixels[4*(j*1000+i)+c]/256;
+  return avg.every((n,c)=>Math.abs(n-ref[c])<28);
+ });
+}
