@@ -67,7 +67,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.3</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez les meubles et les tapis en conservant les rideaux et les revêtements de la pièce.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.4</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez les meubles et les tapis en conservant les rideaux et les revêtements de la pièce.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
 <label for="engine">Moteur de reconstruction</label><select id="engine"><option value="flux">FLUX 4B · standard</option><option value="quality" selected>FLUX 9B · haute qualité</option><option value="lama">LaMa · automatique local</option></select><small id="hint"></small>
 <details id="advanced"><summary>Retouche ciblée et détection</summary><button id="autoMask" type="button" disabled>Détecter automatiquement les meubles</button><small>Analyse locale gratuite. Vérifie la sélection rouge avant de générer.</small><div id="autoProgress" role="status" aria-live="polite" style="font-size:.85rem;margin:8px 0"></div><label><input id="targeted" type="checkbox"> Retouche ciblée (fidélité maximale)</label><small>Peins les meubles et leurs ombres sur la photo. Les pixels hors sélection restent originaux.</small><div id="maskTools" hidden><label><input id="smoothFloor" type="checkbox" checked style="width:auto"> Atténuer les taches de parquet générées</label><small>Correction prudente des points sombres isolés dans les zones reconstruites.</small><label><input id="samEnabled" type="checkbox" checked style="width:auto"> Détection hybride SegFormer + OWL-ViT + SAM</label><small>Activé par défaut : un seul clic de détection lance les deux modèles. Les outils manuels restent facultatifs.</small><button type="button" id="samClick">Sélectionner un meuble par clic (SAM)</button><div class="tools"><button id="samPlus" type="button">+ Inclure</button><button id="samMinus" type="button">− Exclure</button><button id="samDone" type="button">Valider le meuble</button></div><small>Clique plusieurs fois sur le même meuble. Maj + clic exclut une zone. Valide avant de passer au suivant.</small><label for="feather">Douceur des raccords (px)</label><input id="feather" type="range" min="0" max="12" value="4"><label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45"><div class="tools"><button id="clear" type="button">Effacer le masque</button><button id="paint" type="button">Peindre</button><button id="erase" type="button">Gomme</button></div></div></details><label for="password">Mot de passe privé</label><input id="password" type="password" autocomplete="current-password"><button id="generate" disabled>Générer</button><button type="button" id="stopLama" hidden>Annuler le calcul</button><p id="status" role="status"></p><details id="debugPanel"><summary>Diagnostic de détection</summary><pre id="diagnostics" style="white-space:pre-wrap;font-size:12px"></pre></details><small id="fluxNotice">Les générations FLUX utilisent ton quota Cloudflare et peuvent être facturées.</small></article><article><div class="panelHead"><h2>Avant / après</h2><div id="switcher" class="switch" role="group" aria-label="Affichage de la photo" hidden><button type="button" id="showBefore">Avant</button><button type="button" id="showSplit">Comparer</button><button type="button" id="showAfter">Après</button></div></div><div id="view"><span id="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
 <path opacity=".2" d="M2 14h296M2 163h296M18 2v175M282 2v175M87 24v132M212 24v132"/>
@@ -79,9 +79,9 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 </svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo originale" hidden><img id="after" alt="Simulation IA" hidden><canvas id="mask" hidden></canvas><div id="divider" aria-hidden="true" hidden><span class="tag" id="leftTag">Avant</span><span class="tag" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo originale" aria-describedby="compareHelp" hidden></div><small id="compareHelp">Fais glisser la séparation ou utilise les flèches du clavier.</small><div id="correction" hidden><label><input id="fidelity" type="checkbox" checked style="width:auto"> Ajuster le rendu à la photo d’origine</label><small id="correctionInfo"></small>
 <div id="printBox" hidden>
 <label for="printFile" style="margin-top:0">Papier peint original · New York</label>
-<small>Choisis le motif complet de la fresque. Il reste dans cet onglet et s’applique sans nouvelle génération.</small>
+<small>La fresque est intégrée. Tu peux choisir un autre exemplaire du motif New York sans relancer le calcul.</small>
 <input id="printFile" type="file" accept="image/*">
-<button type="button" id="removePrint" hidden>Retirer le papier peint de référence</button>
+<button type="button" id="removePrint" hidden>Revenir à la fresque intégrée</button>
 <small id="printState" role="status"></small></div></div><a id="download" download="home-staging.png" hidden>Télécharger la simulation</a><p><small>L’IA reconstitue les surfaces cachées. Vérifie le résultat avant de publier une annonce.</small></p></article></section></main><script src="/fidelity.js?v=3.9"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
 let rawRoom="",fixedRoom="";
 
@@ -99,9 +99,13 @@ async function updatePrint(file){
   if(file){
    const img=await createImageBitmap(file);
    try{
-    if(Math.abs(img.width/img.height-1000/756)>.01)throw Error();
+    const square=img.width===img.height;
+    if(!square&&Math.abs(img.width/img.height-1000/756)>.01)throw Error();
     const c=document.createElement("canvas");c.width=1000;c.height=756;
-    const g=c.getContext("2d");g.drawImage(img,0,0,1000,756);
+    const g=c.getContext("2d");if(square){
+     const scale=img.width/1600;
+     g.drawImage(img,8*scale,246*scale,1584*scale,1108*scale,0,25,1000,705);
+    }else g.drawImage(img,0,0,1000,756);
     paper=g.getImageData(0,0,1000,756).data;
     if(!isNewYorkPrint(paper))throw Error();
    }finally{img.close()}
@@ -122,7 +126,7 @@ async function updatePrint(file){
   if(previous)URL.revokeObjectURL(previous);
   printStatus();
  }catch(error){
-  if(current())$("printState").textContent="Motif non reconnu. Utilise le fichier New York complet, sans recadrage (1 000 × 756).";
+  if(current())$("printState").textContent="Motif non reconnu. Utilise le fichier New York complet, sans recadrage (1 000 × 756 ou carré avec marges).";
  }
 }
 $("printFile").onchange=e=>{const file=e.target.files[0];e.target.value="";if(file)updatePrint(file)};
@@ -142,7 +146,7 @@ $("fidelity").onchange=()=>{
 function localBedroomSurfaces(out,source){
  const clip=v=>Math.max(0,Math.min(1,v));
  const at=(x,y)=>4*(Math.floor(y)*1067+Math.floor(x));
- const mirror=(v,n)=>Math.abs(((v%n+n)%n)-n/2);
+ 
  for(let x=55;x<1046;x++){
   const top=muralBase(x),bottom=top+(x<650?11+(650-x)*.009:11+(x-650)*.013);
   for(let y=345;y<800;y++){
@@ -155,45 +159,90 @@ function localBedroomSurfaces(out,source){
     }
     continue;
    }
-   if(x>=515&&x<581&&y>=450-Math.max(0,x-535)*.43&&y<top){
-    const q=at(x,405+(y%31));
+   if(x>=508&&x<581&&y>=444-Math.max(0,x-535)*.43&&y<top){
+    const q=at(x,398+(y-420)*.38);
     for(let c=0;c<3;c++)out[p+c]=source[q+c]-5;
    }
-   if(y<top){
-    if(x>=650&&y>=(x<727?397:348+(x-730)*.104)){
-     // Continue visible printed facades until an optional full print is supplied.
-     const sy=308+((y-345+34)%34);
-     const sx=Math.min(1040,x+.052*(y-sy));
-     const q=at(sx,sy);
-     for(let c=0;c<3;c++)out[p+c]=source[q+c]*.87+5;
-    }
-    continue;
-   }
+   if(y<top)continue;
    if((y<bottom-1&&(x<515||x>=581))||x>=350&&x<515&&y<525-.18*(x-350))continue;
-   if(x>=515&&x<581&&y<494-.31*(x-515)){
-    if(y>=450-Math.max(0,x-535)*.43){
-     const q=at(x,405+(y%31));
+   if(x>=515&&x<581&&y<494-.31*(x-515)+2*Math.sin(x*.32)){
+    if(y>=444-Math.max(0,x-535)*.43){
+     const q=at(x,398+(y-420)*.38);
      for(let c=0;c<3;c++)out[p+c]=source[q+c]-5;
     }
     continue;
    }
-   // Preserve the jamb, handle, watermark and exposed right edge.
-   if(x<91&&y<653&&source[p]>source[p+2]+24||x>910&&y>754&&source[p+1]>165)continue;
-   const d=y-bottom;
-   const u=x-(x-190)*.00057*(y-650);
-   const v=y-.45*x;
-   const sx=939+mirror(u,155),sy=627+mirror(v,205);
-   const q=at(sx,sy),r=at(940+mirror(u+43,148),627+mirror(v+29,202));
-   const light=clip(1-Math.abs(x-441)/590);
-   const reflection=Math.exp(-(((x-437)/126)**2+((y-690)/180)**2));
-   const shade=26*light-32*Math.exp(-Math.max(0,d)/14);
-   const a=clip((x-55)/6)*clip((1067-y*.053-x)/3);
-   for(let c=0;c<3;c++){
-    const wood=.72*source[q+c]+.28*source[r+c]+shade;
-    out[p+c]+=a*(wood+(245-wood)*reflection*.52-out[p+c]);
+  }
+ }
+}
+
+// Only for the matched view. The two transparent patches are pre-aligned
+// with its native coordinates. Never tile or flip the floor texture.
+async function finishBedroom(ctx,original,useFloor){
+ const {mural,floor}=await import("/surfaces-v44.js");
+ async function decode(uri){
+  const img=new Image();img.src=uri;await img.decode();return img;
+ }
+ ctx.drawImage(await decode(mural),643,337);
+ const c=document.createElement("canvas");c.width=1067;c.height=800;
+ const g=c.getContext("2d",{willReadFrequently:true});
+ if(useFloor)g.drawImage(await decode(floor),55,450);
+ const wood=g.getImageData(0,0,1067,800).data;
+ g.clearRect(0,0,1067,800);
+ // Occlusion boundaries of the desk, bench, rug, bed and tables.
+ for(const path of [
+  "M78 410 L311 410 L328 420 L328 575 L307 575 L305 519 L300 519 L300 545 L284 545 L282 520 L201 538 L201 568 L81 603 Z",
+  "M77 560 L217 559 L290 800 L40 800 L65 665 L96 630 L88 585 Z",
+  "M244 596 L512 515 L939 750 L910 800 L331 800 Z",
+  "M520 460 L648 408 L1044 451 L1042 578 L969 562 L938 550 L934 603 L850 670 L824 670 L819 714 L519 544 Z"
+ ])g.fill(new Path2D(path));
+ const hidden=g.getImageData(0,0,1067,800).data;
+ const frame=ctx.getImageData(0,0,1067,800);
+ if(useFloor){
+  for(let x=495;x<580;x++)for(let y=420;y<495-.32*(x-515)+2*Math.sin(x*.32);y++){
+   const k=4*(y*1067+x),q=4*(Math.floor(420+(y-420)*.22)*1067+x);
+   const t=Math.max(0,Math.min(1,(x-495)/22,(y-420)/20));
+   for(let j=0;j<3;j++)frame.data[k+j]=original[k+j]*(1-t)+(original[q+j]-(y-420)*.36)*t;
+  }
+ }
+ const differences=g.createImageData(1067,800);
+ const fill=[];
+ for(let x=55;x<1040;x++){
+  const base=muralBase(x)+(x<650?11+(650-x)*.009:11+(x-650)*.013);
+  for(let y=Math.ceil(base);y<800;y++){
+   if(x<85-(y-564)*.127||x>=1067-y*.053)continue;
+   if(x>=350&&x<581&&y<(x<515?525-.18*(x-350):494-.31*(x-515)))continue;
+   const k=4*(y*1067+x);
+   if(!hidden[k+3]||x>910&&y>=750&&original[k+1]>165){
+    for(let j=0;j<3;j++)frame.data[k+j]=original[k+j];
+    if(wood[k+3]&&original[k]>original[k+2]+24){
+     for(let j=0;j<3;j++)differences.data[k+j]=128+original[k+j]-wood[k+j];
+     differences.data[k+3]=255;
+    }
+   }else if(useFloor){
+    const q=wood[k+3]?k:x>895&&y>=750?k-4*64:x<98?k+4*65:k+4*1067*16;
+    if(!wood[q+3])continue;
+    const shade=1-.12*Math.exp(-(y-base)/10);
+    for(let j=0;j<3;j++)frame.data[k+j]=wood[q+j]*shade;
+    fill.push(k);
    }
   }
  }
+ if(fill.length){
+  // Diffuse the measured colour difference into occlusions only.
+  g.putImageData(differences,0,0);
+  const blurred=radius=>{
+   const tmp=document.createElement("canvas");tmp.width=1067;tmp.height=800;
+   const b=tmp.getContext("2d");b.filter="blur("+radius+"px)";
+   b.drawImage(c,0,0);return b.getImageData(0,0,1067,800).data;
+  };
+  const near=blurred(6),far=blurred(46);
+  for(const k of fill){
+   const t=Math.min(1,near[k+3]/35),u=Math.min(1,far[k+3]/42);
+   for(let j=0;j<3;j++)frame.data[k+j]+=t*(near[k+j]-128)+(1-t)*u*(far[k+j]-128);
+  }
+ }
+ ctx.putImageData(frame,0,0);
 }
 async function correctRoom(src,local=false){
  const img=new Image();img.src=src;await img.decode();
@@ -228,6 +277,7 @@ async function correctRoom(src,local=false){
    full.putImageData(frame,0,0);
    drawLeftOutlet(full,muralBase(207));
   }else if(repair.drawSocket)drawLeftOutlet(full,repair.rail);
+  await finishBedroom(full,original.data,local);
   roomLayer={base:full.getImageData(0,0,1067,800).data,original:original.data};
   if(printData){
    frame.data.set(roomLayer.base);
