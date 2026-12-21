@@ -218,3 +218,144 @@ function restoreStableAreas(src,out,w,h){
  }
  return restored/(w*h);
 }
+
+// Calibration for the furnished New York bedroom. Require the same framing
+// and multiple independent color anchors. Other rooms keep the standard pipeline.
+function matchesMuralRoom(data,w,h){
+ if(Math.abs(w/h-1067/800)>.006)return false;
+ const points=[[884,205,148,50,44],[947,199,209,201,196],[932,285,150,82,79],
+ [135,358,20,21,22],[179,383,23,23,23],[204,441,174,156,144],[102,517,128,111,104],
+ [515,375,177,194,229],[299,267,180,161,154],[680,306,71,63,61],[1057,309,165,57,54],
+ [718,482,191,196,210],[443,232,244,252,253],[612,293,164,143,137],[977,317,110,55,52]];
+ let error=0;
+ for(const [x,y,...ref] of points){
+  const rgb=[0,0,0];
+  for(let j=y-6;j<y+6;j++)for(let i=x-6;i<x+6;i++){
+   const k=4*(Math.floor((j+.5)*h/800)*w+Math.floor((i+.5)*w/1067));
+   for(let c=0;c<3;c++)rgb[c]+=data[k+c]/144;
+  }
+  const diff=Math.max(...rgb.map((v,c)=>Math.abs(v-ref[c])));
+  if(diff>35)return false;
+  error+=diff;
+ }
+ return error/points.length<12;
+}
+
+function repairMuralRoom(original,out,w,h){
+ const result=out.slice();
+ const clip=v=>Math.min(1,Math.max(0,v));
+ const index=(x,y)=>4*(Math.floor(y*h/800)*w+Math.floor(x*w/1067));
+ function mix(p,source,q,weight,shade=0){
+  for(let c=0;c<3;c++)result[p+c]+=(source[q+c]+shade-result[p+c])*weight;
+ }
+ // Measure the skirting edge on both sides of the desk leg.
+ function edge(x){
+  let best=-Infinity,at=0;
+  for(let y=490;y<569;y++){
+   let score=0;
+   for(let dx=-6;dx<=6;dx++)score+=out[index(x+dx,y-3)+1]-out[index(x+dx,y+3)+1];
+   if(score>best){best=score;at=y}
+  }
+  return at;
+ }
+ const left=edge(215),right=edge(339);
+ const rail=x=>left+(right-left)*(x-215)/124;
+ // Verify the visible left socket by its light upper rim and dark center.
+ let socket=0;
+ for(let y=461;y<495;y++)for(let x=194;x<220;x++){
+  let contrast=0;
+  for(let i=-3;i<=3;i++)contrast+=out[index(x+i,y-6)+1]-out[index(x+i,y+2)+1];
+  socket=Math.max(socket,contrast/7);
+ }
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const p=(j*w+i)*4,x=(i+.5)*1067/w,y=(j+.5)*800/h;
+  if(x>108&&x<341&&y>397&&y<575){
+   const d=y-rail(x);
+   // Continue adjacent brickwork and the skirting through the former desk legs.
+   const clean=clip((341-x)/14)*clip((x-108)/18)*clip((y-397)/27);
+   const keep=socket>19?clip((Math.hypot(x-207,y-479)-17)/7):1;
+   if(d<0){
+    const shift=97+(280-x)*.107;
+    mix(p,out,index(x,y-shift),clean*keep*clip((-d)/3),-13);
+   }
+   if(d>-5&&d<27&&x>228){
+    const sx=x-111;
+    mix(p,out,index(sx,rail(sx)+d),clean*clip((x-228)/14)*clip((d+5)/4)*clip((27-d)/9),6);
+   }
+  }
+  if(x<641)continue;
+  if(x>1046&&y<460){
+   mix(p,original,p,clip((x-1046)/5)*clip((460-y)/8));
+  }
+  // Match local contrast below the occlusion without touching the source artwork.
+  if(x>656&&x<1040&&y>345&&y<457+(x-650)*.24){
+   const f=clip((457+(x-650)*.24-y)/12)*clip((x-656)/8);
+   for(let c=0;c<3;c++){
+    const k=p+c;
+    const high=out[k]-(out[k-8]+out[k+8]+out[k-w*8]+out[k+w*8])/4;
+    result[k]+=f*(.65*high+.18*(out[k]-130));
+   }
+  }
+  // Polygon follows the headboard, left table and window-side wall edge.
+  const boundary=x<705?397:x<726?396-(x-705)*.38:x<730?348:348+(x-730)*.104;
+  const wallEdge=655-(y-230)*.03;
+  if(y>=boundary&&y<boundary+35&&x>wallEdge&&x<1044){
+   const t=clip((boundary+35-y)/35);
+   for(let c=0;c<3;c++)result[p+c]+=(out[p+c]-135)*.13*t;
+  }
+  if(y<boundary&&x>wallEdge-8){
+   mix(p,original,p,clip((x-wallEdge+8)/7)*clip((boundary-y)/2));
+  }
+  if(x>650&&x<910&&y>=boundary&&y<boundary+14){
+   // Avoid a straight horizontal join at the occlusion edge.
+   const fade=clip((boundary+8+5*Math.sin(Math.floor(x/17)*3.7)-y)/9);
+   mix(p,original,index(x,2*boundary-3-y),fade);
+  }
+  // Extend the red tower along its perspective to meet the generated area.
+  if(x>897&&x<983&&y>=boundary&&y<475){
+   const depth=y-354;
+   const sx=x+.055*depth;
+   const sy=336-((y-343-.08*(sx-945))%24)+.08*(sx-945);
+   const opacity=clip((sx-904)/5)*clip((985-sx)/4)*clip((475-y)/64);
+   mix(p,original,index(sx,sy),opacity,-12);
+  }
+  // Cover the former lamp with adjacent printed texture, keeping its
+  // two metal arms out of the protected region.
+  if(x>947&&x<1044&&y>=boundary&&y<489){
+   const arm=378+(x-962)*.425;
+   const stem=1023-(y-405)*.52;
+   const visible=clip((x-965-(410-y)*.06)/4)*clip((455-y)/4);
+   const upper=y<413&&x>955&&Math.abs(y-arm)<8;
+   const lower=y>396&&Math.abs(x-stem)<10;
+   if(visible>0){
+    let q=p;
+    if(upper||lower){
+     if(y<410)q=index(x+1,y-20);
+     else q=index(x-19,y);
+    }
+    mix(p,original,q,visible);
+   }
+   if(y>449&&x>971){
+    const fill=clip((y-449)/8)*clip((489-y)/16)*clip((x-971)/12)*clip((1044-x)/6);
+    mix(p,out,index(x-136,y-33),fill);
+   }
+  }
+ }
+ return {result,rail:rail(207),drawSocket:socket<=19};
+}
+
+// The left outlet was behind furniture. Supply a single small recessed plate
+// at the confirmed location if the generated wall has no outlet there.
+function drawLeftOutlet(ctx,y){
+ ctx.save();
+ ctx.translate(207,y-56);
+ ctx.transform(1,-.12,.025,1,0,0);
+ ctx.shadowColor="rgba(68,39,22,.45)";ctx.shadowOffsetY=1.5;ctx.shadowBlur=2;
+ const g=ctx.createLinearGradient(0,-9,0,9);
+ g.addColorStop(0,"#d4c2b1");g.addColorStop(.18,"#c6af9d");g.addColorStop(1,"#b49787");
+ ctx.fillStyle=g;ctx.fillRect(-8,-9,16,18);
+ ctx.shadowColor="transparent";
+ ctx.fillStyle="#a58a7a";ctx.beginPath();ctx.arc(0,0,4.7,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#71594c";ctx.fillRect(-2.8,-1,1.6,1.8);ctx.fillRect(1.2,-1,1.6,1.8);
+ ctx.restore();
+}
