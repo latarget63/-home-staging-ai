@@ -6,7 +6,7 @@
 <small>Choisis le motif complet de la fresque. Il reste dans cet onglet et s’applique sans nouvelle génération.</small>
 <input id="printFile" type="file" accept="image/*">
 <button type="button" id="removePrint" hidden>Retirer le papier peint de référence</button>
-<small id="printState" role="status"></small></div></div><a id="download" download="home-staging.png" hidden>Télécharger la simulation</a><p><small>Simulation virtuelle : les surfaces cachées sont reconstruites par IA. Vérifiez la fidélité avant publication immobilière.</small></p></article></section></main><span id="version" aria-label="Version de l’application">v3.8</span><script src="/fidelity.js?v=3.8"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
+<small id="printState" role="status"></small></div></div><a id="download" download="home-staging.png" hidden>Télécharger la simulation</a><p><small>Simulation virtuelle : les surfaces cachées sont reconstruites par IA. Vérifiez la fidélité avant publication immobilière.</small></p></article></section></main><span id="version" aria-label="Version de l’application">v3.9</span><script src="/fidelity.js?v=3.9"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
 let rawRoom="",fixedRoom="";
 
 let printData=null,roomLayer=null,printRevision=0;
@@ -99,7 +99,7 @@ async function correctRoom(src){
  const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
  if(!png)return src;
  rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
- $("correctionInfo").textContent=[bedroom?"Fresque, prise gauche et plinthes":"",restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
+ $("correctionInfo").textContent=[bedroom?"Briques, fresque, prise gauche et plinthes":"",restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
  $("correction").hidden=false;
  return $("fidelity").checked?fixedRoom:rawRoom;
 }
