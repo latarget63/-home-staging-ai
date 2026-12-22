@@ -30,7 +30,8 @@ self.onmessage = async ({data}) => {
   try {
     if (!session) {
       ort = await import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs");
-      ort.env.wasm.numThreads = 1;
+      const threads = Number(new URL(self.location.href).searchParams.get("threads"));
+      ort.env.wasm.numThreads = self.crossOriginIsolated && [2,3,4].includes(threads) ? threads : 1;
       ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
       const bytes = await loadModel();
       progress("Initialisation de LaMa");
