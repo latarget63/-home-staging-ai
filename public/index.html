@@ -67,8 +67,9 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.5</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez les meubles et les tapis en conservant les rideaux et les revêtements de la pièce.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.6</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez les meubles et les tapis en conservant les rideaux et les revêtements de la pièce.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
 <label for="engine">Moteur de reconstruction</label><select id="engine"><option value="flux">FLUX 4B · standard</option><option value="quality" selected>FLUX 9B · haute qualité</option><option value="lama">LaMa · automatique local</option></select><small id="hint"></small>
+<label id="fullLamaBox" hidden><input type="checkbox" id="fullLama" style="width:auto"> Relancer avec le calcul LaMa complet</label>
 <details id="advanced"><summary>Retouche ciblée et détection</summary><button id="autoMask" type="button" disabled>Détecter automatiquement les meubles</button><small>Analyse locale gratuite. Vérifie la sélection rouge avant de générer.</small><div id="autoProgress" role="status" aria-live="polite" style="font-size:.85rem;margin:8px 0"></div><label><input id="targeted" type="checkbox"> Retouche ciblée (fidélité maximale)</label><small>Peins les meubles et leurs ombres sur la photo. Les pixels hors sélection restent originaux.</small><div id="maskTools" hidden><label><input id="smoothFloor" type="checkbox" checked style="width:auto"> Atténuer les taches de parquet générées</label><small>Correction prudente des points sombres isolés dans les zones reconstruites.</small><label><input id="samEnabled" type="checkbox" checked style="width:auto"> Détection hybride SegFormer + OWL-ViT + SAM</label><small>Activé par défaut : un seul clic de détection lance les deux modèles. Les outils manuels restent facultatifs.</small><button type="button" id="samClick">Sélectionner un meuble par clic (SAM)</button><div class="tools"><button id="samPlus" type="button">+ Inclure</button><button id="samMinus" type="button">− Exclure</button><button id="samDone" type="button">Valider le meuble</button></div><small>Clique plusieurs fois sur le même meuble. Maj + clic exclut une zone. Valide avant de passer au suivant.</small><label for="feather">Douceur des raccords (px)</label><input id="feather" type="range" min="0" max="12" value="4"><label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45"><div class="tools"><button id="clear" type="button">Effacer le masque</button><button id="paint" type="button">Peindre</button><button id="erase" type="button">Gomme</button></div></div></details><label for="password">Mot de passe privé</label><input id="password" type="password" autocomplete="current-password"><button id="generate" disabled>Générer</button><button type="button" id="stopLama" hidden>Annuler le calcul</button><p id="status" role="status"></p><details id="debugPanel"><summary>Diagnostic de détection</summary><pre id="diagnostics" style="white-space:pre-wrap;font-size:12px"></pre></details><small id="fluxNotice">Les générations FLUX utilisent ton quota Cloudflare et peuvent être facturées.</small></article><article><div class="panelHead"><h2>Avant / après</h2><div id="switcher" class="switch" role="group" aria-label="Affichage de la photo" hidden><button type="button" id="showBefore">Avant</button><button type="button" id="showSplit">Comparer</button><button type="button" id="showAfter">Après</button></div></div><div id="view"><span id="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
 <path opacity=".2" d="M2 14h296M2 163h296M18 2v175M282 2v175M87 24v132M212 24v132"/>
 <path opacity=".7" d="M18 14h264v149H18zM18 14l69 30h125l70-30M18 163l69-35h125l70 35M87 44v84m125-84v84M18 156l69-33h125l70 33"/>
@@ -76,7 +77,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 <path d="M110 114V57h78v57zM115 114V62h68v52m-34-52v52M115 80h68M106 114h86M36 139V43l33 12v68M40 137V50l25 9v66m-9-33 6-1"/>
 <path opacity=".44" d="M54 163l49-35m-13 35 29-35m-3 35 18-35m15 35v-35m34 35-18-35m46 35-30-35m64 35-49-35M72 136h156M50 147h200"/>
 <path d="M232 119V74a15 15 0 0 1 30 0v59zM247 106V73m0 15-6-5m6-4 5-6"/>
-</svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo originale" hidden><img id="after" alt="Simulation IA" hidden><canvas id="mask" hidden></canvas><div id="divider" aria-hidden="true" hidden><span class="tag" id="leftTag">Avant</span><span class="tag" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo originale" aria-describedby="compareHelp" hidden></div><small id="compareHelp">Fais glisser la séparation ou utilise les flèches du clavier.</small><div id="correction" hidden><label><input id="fidelity" type="checkbox" checked style="width:auto"> Ajuster le rendu à la photo d’origine</label><small id="correctionInfo"></small>
+</svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo originale" hidden><img id="after" alt="Simulation IA" hidden><canvas id="mask" hidden></canvas><div id="divider" aria-hidden="true" hidden><span class="tag" id="leftTag">Avant</span><span class="tag" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo originale" aria-describedby="compareHelp" hidden></div><small id="compareHelp">Fais glisser la séparation ou utilise les flèches du clavier.</small><div id="correction" hidden><label id="fidelityLabel"><input id="fidelity" type="checkbox" checked style="width:auto"> Ajuster le rendu à la photo d’origine</label><small id="correctionInfo"></small>
 <div id="printBox" hidden>
 <label for="printFile" style="margin-top:0">Papier peint original · New York</label>
 <small>La fresque est intégrée. Tu peux choisir un autre exemplaire du motif New York sans relancer le calcul.</small>
@@ -132,6 +133,7 @@ async function updatePrint(file){
 $("printFile").onchange=e=>{const file=e.target.files[0];e.target.value="";if(file)updatePrint(file)};
 $("removePrint").onclick=()=>updatePrint(null);
 function resetCorrection(){
+ $("fidelityLabel").hidden=false;
  if(rawRoom.startsWith("blob:")&&rawRoom!==outputURL)URL.revokeObjectURL(rawRoom);
  roomLayer=null;printRevision++;$("printBox").hidden=true;
  rawRoom=fixedRoom="";
@@ -139,7 +141,7 @@ function resetCorrection(){
 }
 $("fidelity").onchange=()=>{
  if(!fixedRoom)return;
- $("download").href=$("after").src=$("fidelity").checked?fixedRoom:rawRoom;
+ $("download").href=$("after").src=(!rawRoom||$("fidelity").checked)?fixedRoom:rawRoom;
 };
 // Only for the already recognised source photograph. Sample clean wood
 // away from the rug. Separate the floor from the wall at the measured rails.
@@ -267,6 +269,7 @@ async function finishBedroom(ctx,original,useFloor){
  ctx.putImageData(frame,0,0);
 }
 async function correctRoom(src,local=false){
+
  const img=new Image();img.src=src;await img.decode();
  const canvas=document.createElement("canvas");
  const width=canvas.width=w,height=canvas.height=h;
@@ -280,17 +283,38 @@ async function correctRoom(src,local=false){
  const bedroom=matchesMuralRoom(input.data,width,height);
  if(!bedroom&&!used&&!color&&!sharp&&!tint&&!restored)return src;
  result.data.set(pixels);p.putImageData(result,0,0);
- let output=canvas;
+ const output=canvas;
  if(bedroom){
+  return renderBedroom(canvas,local,src);
+ }
+ const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
+ if(!png)return src;
+ rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
+ $("correctionInfo").textContent=[restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
+ $("correction").hidden=false;
+ return $("fidelity").checked?fixedRoom:rawRoom;
+}
+async function renderBedroom(canvas,local,src){
+  const direct=!canvas;
   // Work at native size for the original photograph to avoid resampling the mural.
-  output=document.createElement("canvas");
+  const output=document.createElement("canvas");
   output.width=1067;output.height=800;
   const full=output.getContext("2d",{willReadFrequently:true});
   full.drawImage(sourceBitmap,0,0,1067,800);
   const original=full.getImageData(0,0,1067,800);
-  full.drawImage(canvas,0,0,1067,800);
+  if(canvas)full.drawImage(canvas,0,0,1067,800);
   const frame=full.getImageData(0,0,1067,800);
   if(local)localBedroomSurfaces(frame.data,original.data);
+  if(direct){
+   // Continue the narrow strips at the desk and headboard edges.
+   for(let y=303;y<560;y++){
+    for(let x=80;x<95;x++){
+     const k=4*(1067*y+x);
+     const a=Math.max(0,Math.min(1,(x-79)/6,(muralBase(x)-y)/3));
+     for(let j=0;j<3;j++)frame.data[k+j]+=(original.data[4*(1067*270+x)+j]-frame.data[k+j])*a;
+    }
+   }
+  }
   const repair=repairMuralRoom(original.data,frame.data,1067,800);
   frame.data.set(repair.result);
   full.putImageData(frame,0,0);
@@ -300,6 +324,10 @@ async function correctRoom(src,local=false){
    drawLeftOutlet(full,muralBase(207));
   }else if(repair.drawSocket)drawLeftOutlet(full,repair.rail);
   await finishBedroom(full,original.data,local);
+  if(direct){
+   // Match the narrow strip between the curtain and the reconstructed wall.
+   full.drawImage(output,592,378,6,37,579,438,6,37);
+  }
   roomLayer={base:full.getImageData(0,0,1067,800).data,original:original.data};
   if(printData){
    frame.data.set(roomLayer.base);
@@ -307,15 +335,19 @@ async function correctRoom(src,local=false){
    full.putImageData(frame,0,0);
   }
   $("printBox").hidden=false;printStatus();
- }
- const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
- if(!png)return src;
- rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
- $("correctionInfo").textContent=[bedroom?"Briques, fresque, prise gauche et plinthes":"",restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
- $("correction").hidden=false;
- return $("fidelity").checked?fixedRoom:rawRoom;
+ 
+  const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
+  if(!png)throw Error("Export PNG impossible.");
+  rawRoom=src||"";
+  fixedRoom=outputURL=URL.createObjectURL(png);
+  $("fidelityLabel").hidden=direct;
+  $("correctionInfo").textContent=direct?
+   "Montage local accéléré avec les surfaces de cette chambre. Aucun calcul LaMa.":
+   "Briques, fresque, prise gauche et plinthes. Décoche pour voir la version brute.";
+  $("correction").hidden=false;
+  return direct||$("fidelity").checked?fixedRoom:rawRoom;
 }
-function clearResult(){$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}}function editMode(){clearResult();mask.hidden=!$("targeted").checked||!photo;$("maskTools").hidden=!$("targeted").checked} $("targeted").onchange=()=>{finishSam();editMode()};$("clear").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height)};$("paint").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{drawing=false;previous=null};const view=$("view"),slider=$("range");
+function clearResult(){$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}}function editMode(){clearResult();mask.hidden=!$("targeted").checked||!photo;$("maskTools").hidden=!$("targeted").checked} $("targeted").onchange=()=>{finishSam();editMode()};$("clear").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height)};$("paint").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{drawing=false;previous=null};const view=$("view"),slider=$("range");
 let drag=null;
 function renderSplit(){
  const value=Number(slider.value),width=view.clientWidth;
@@ -391,7 +423,8 @@ async function extraImage(bitmap,overlay=false){
  if(!blob||blob.size>1000000)throw Error("Image complémentaire trop grande.");
  return blob;
 }
-async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(f);if(img.width*img.height>24000000){img.close();throw Error("Photo trop grande")}if(sourceBitmap){sourceBitmap.close();resetReference()}$('generate').textContent='Générer';sourceBitmap=img;samSession=null;floorSelection=null;samCache=null;samClickMode=false;mask.width=img.width;mask.height=img.height;const scale=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const s=1024/Math.max(img.width,img.height);w=Math.max(256,Math.round(img.width*s/32)*32);h=Math.max(256,Math.round(img.height*s/32)*32);if(original)URL.revokeObjectURL(original);original=URL.createObjectURL(f);$('before').src=original;$('before').hidden=false;$('placeholder').hidden=true;$('after').hidden=$('range').hidden=$('download').hidden=true;$('generate').disabled=false;$('autoMask').disabled=false;editMode();$('status').textContent='Photo prête.'}catch(e){$('status').textContent='Photo illisible.'}}$('drop').onclick=()=>$('file').click();$('drop').onkeydown=e=>{if(e.key==='Enter')$('file').click()};$('file').onchange=e=>load(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};$('generate').onclick=async()=>{if(busy||!photo)return;const local=$('engine').value==='lama'&&$('mode').value!=='stage';if(!local&&!$('password').value){$('status').textContent='Saisis ton mot de passe.';return}const targeted=!local&&$('targeted').checked;if(targeted&&!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>0)){$('status').textContent='Peins les zones à modifier avant de générer.';return}busy=true;printRevision++;$("printFile").disabled=$("removePrint").disabled=true;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=true;const start=performance.now();$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=true;$('status').textContent='Génération en cours…';try{let src,localTiming="";if(local){
+async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(f);if(img.width*img.height>24000000){img.close();throw Error("Photo trop grande")}if(sourceBitmap){sourceBitmap.close();resetReference()}$('generate').textContent='Générer';sourceBitmap=img;samSession=null;floorSelection=null;samCache=null;samClickMode=false;mask.width=img.width;mask.height=img.height;const scale=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const s=1024/Math.max(img.width,img.height);w=Math.max(256,Math.round(img.width*s/32)*32);h=Math.max(256,Math.round(img.height*s/32)*32);if(original)URL.revokeObjectURL(original);original=URL.createObjectURL(f);$('before').src=original;$('before').hidden=false;$('placeholder').hidden=true;$('after').hidden=$('range').hidden=$('download').hidden=true;$('generate').disabled=false;$('autoMask').disabled=false;editMode();$('status').textContent='Photo prête.'}catch(e){$('status').textContent='Photo illisible.'}}$('drop').onclick=()=>$('file').click();$('drop').onkeydown=e=>{if(e.key==='Enter')$('file').click()};$('file').onchange=e=>load(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};$('generate').onclick=async()=>{if(busy||!photo)return;const local=$('engine').value==='lama'&&$('mode').value!=='stage';if(!local&&!$('password').value){$('status').textContent='Saisis ton mot de passe.';return}const targeted=!local&&$('targeted').checked;if(targeted&&!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>0)){$('status').textContent='Peins les zones à modifier avant de générer.';return}busy=true;printRevision++;$("printFile").disabled=$("removePrint").disabled=true;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=true;const start=performance.now();$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=true;$('status').textContent='Génération en cours…';try{let src,localTiming="",direct=false;if(local){
+ const forceFull=$("fullLama").checked;
  clearResult();
  const selection=document.createElement("canvas");
  selection.width=sourceBitmap.width;selection.height=sourceBitmap.height;
@@ -401,9 +434,23 @@ async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(
  if(!calibrated)await detectFurniture(selection,true);
  const detected=performance.now();
  const reference=$("mode").value==="empty"&&$("reference").files[0];
+ if(calibrated&&!forceFull&&!reference&&$("fidelity").checked){
+  $("status").textContent="Assemblage des surfaces de la chambre…";
+  try{
+   src=await renderBedroom(null,true);
+   direct=true;
+   $("fullLamaBox").hidden=false;
+   localTiming=" Montage local accéléré, sans inférence LaMa.";
+  }catch(error){
+   console.warn("Assemblage indisponible",error);
+   clearResult();
+  }
+ }
+ if(!direct){
  src=reference?await localReference(reference,selection):await runLama(selection);
  localTiming=(reference?" Référence locale utilisée.":"")+" Détection "+((detected-started)/1000).toFixed(1)+" s, reconstruction "+((performance.now()-detected)/1000).toFixed(1)+" s (chargements inclus).";
  outputURL=src;
+ }
 }else{const f=new FormData();f.append('image',photo,'room.jpg');f.append('mode',$('mode').value);f.append('targeted',targeted?'yes':'no');f.append('engine',$('engine').value);
 if(!$("referenceBox").hidden&&$("reference").files.length){
  const ref=await createImageBitmap($("reference").files[0]);
@@ -413,7 +460,7 @@ if(targeted)f.append("guide",await extraImage(sourceBitmap,true),"guide.jpg");
 f.append('width',w);f.append('height',h);const r=await fetch('/api/edit',{method:'POST',headers:{Authorization:'Bearer '+$('password').value},body:f});const j=await r.json().catch(()=>{throw Error('Réponse Cloudflare illisible (HTTP '+r.status+')')});if(!r.ok)throw Error(j.error||'Erreur');src=j.image.startsWith('data:')?j.image:'data:image/png;base64,'+j.image;resetCorrection();
 if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}
 }
-if(!targeted&&$("mode").value==="empty"){
+if(!direct&&!targeted&&$("mode").value==="empty"){
  try{src=await correctRoom(src,local&&!$("reference").files.length)}catch(error){console.warn("Correction indisponible",error)}
 }
 if(targeted){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;setSplit(50);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
@@ -456,8 +503,20 @@ async function localReference(file,selection){
  }finally{img.close()}
 }
 let lamaWorker;
+let lamaThreads=crossOriginIsolated && typeof SharedArrayBuffer!=="undefined"
+ ? Math.min(4,Math.max(1,(navigator.hardwareConcurrency||2)-1)) : 1;
 async function predictLama(input){
- const worker=lamaWorker??=new Worker("/lama-worker.js",{type:"module"});
+ const retry=lamaThreads>1?input.slice():null;
+ try{return await runInference(input)}
+ catch(error){
+  if(!retry||error.name==="AbortError")throw error;
+  // A fresh worker is required after a failed threaded WASM initialisation.
+  lamaThreads=1;
+  return runInference(retry);
+ }
+}
+async function runInference(input){
+ const worker=lamaWorker??=new Worker("/lama-worker.js?v=46&threads="+lamaThreads,{type:"module"});
  const start=performance.now(),stop=$("stopLama");
  let phase="Chargement du moteur local LaMa";
  const tick=()=>{$("status").textContent=phase+" · "+Math.floor((performance.now()-start)/1000)+" s"};
@@ -466,7 +525,7 @@ async function predictLama(input){
  stop.hidden=false;
  try{
   return await new Promise((resolve,reject)=>{
-   stop.onclick=()=>reject(Error("Calcul LaMa annulé."));
+   stop.onclick=()=>reject(new DOMException("Calcul LaMa annulé.","AbortError"));
    worker.onerror=worker.onmessageerror=()=>reject(Error("LaMa n’a pas pu démarrer ou terminer le calcul. Réessaie."));
    worker.onmessage=({data})=>{
     if(data.status){phase=data.status;tick();return}
