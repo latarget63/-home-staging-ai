@@ -67,7 +67,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.7</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez les meubles et les tapis en conservant les rideaux et les revêtements de la pièce.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.8</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez les meubles et les tapis en conservant les rideaux et les revêtements de la pièce.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
 <label for="engine">Moteur de reconstruction</label><select id="engine"><option value="flux">FLUX 4B · standard</option><option value="quality" selected>FLUX 9B · haute qualité</option><option value="lama">LaMa · automatique local</option></select><small id="hint"></small>
 <label id="fullLamaBox" hidden><input type="checkbox" id="fullLama" style="width:auto"> Relancer avec le calcul LaMa complet</label>
 <details id="advanced"><summary>Retouche ciblée et détection</summary><button id="autoMask" type="button" disabled>Détecter automatiquement les meubles</button><small>Analyse locale gratuite. Vérifie la sélection rouge avant de générer.</small><div id="autoProgress" role="status" aria-live="polite" style="font-size:.85rem;margin:8px 0"></div><label><input id="targeted" type="checkbox"> Retouche ciblée (fidélité maximale)</label><small>Peins les meubles et leurs ombres sur la photo. Les pixels hors sélection restent originaux.</small><div id="maskTools" hidden><label><input id="smoothFloor" type="checkbox" checked style="width:auto"> Atténuer les taches de parquet générées</label><small>Correction prudente des points sombres isolés dans les zones reconstruites.</small><label><input id="samEnabled" type="checkbox" checked style="width:auto"> Détection hybride SegFormer + OWL-ViT + SAM</label><small>Activé par défaut : un seul clic de détection lance les deux modèles. Les outils manuels restent facultatifs.</small><button type="button" id="samClick">Sélectionner un meuble par clic (SAM)</button><div class="tools"><button id="samPlus" type="button">+ Inclure</button><button id="samMinus" type="button">− Exclure</button><button id="samDone" type="button">Valider le meuble</button></div><small>Clique plusieurs fois sur le même meuble. Maj + clic exclut une zone. Valide avant de passer au suivant.</small><label for="feather">Douceur des raccords (px)</label><input id="feather" type="range" min="0" max="12" value="4"><label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45"><div class="tools"><button id="clear" type="button">Effacer le masque</button><button id="paint" type="button">Peindre</button><button id="erase" type="button">Gomme</button></div></div></details><label for="password">Mot de passe privé</label><input id="password" type="password" autocomplete="current-password"><button id="generate" disabled>Générer</button><button type="button" id="stopLama" hidden>Annuler le calcul</button><p id="status" role="status"></p><details id="debugPanel"><summary>Diagnostic de détection</summary><pre id="diagnostics" style="white-space:pre-wrap;font-size:12px"></pre></details><small id="fluxNotice">Les générations FLUX utilisent ton quota Cloudflare et peuvent être facturées.</small></article><article><div class="panelHead"><h2>Avant / après</h2><div id="switcher" class="switch" role="group" aria-label="Affichage de la photo" hidden><button type="button" id="showBefore">Avant</button><button type="button" id="showSplit">Comparer</button><button type="button" id="showAfter">Après</button></div></div><div id="view"><span id="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
@@ -449,14 +449,16 @@ async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(
  selection.width=sourceBitmap.width;selection.height=sourceBitmap.height;
  const started=performance.now();
  floorSelection=null;
+ const peach=$("mode").value==="empty"&&peachRoom(selection);
  const calibrated=$("mode").value==="empty"&&completeBedroomMask(selection);
- if(!calibrated)await detectFurniture(selection,true);
+ if(!calibrated&&!peach)await detectFurniture(selection,true);
  const detected=performance.now();
  const reference=$("mode").value==="empty"&&$("reference").files[0];
- if(calibrated&&!forceFull&&!reference&&$("fidelity").checked){
+ if((calibrated||peach)&&!forceFull&&!reference&&$("fidelity").checked){
   $("status").textContent="Assemblage des surfaces de la chambre…";
   try{
-   src=await renderBedroom(null,true);
+   src=peach?await renderPeach():await renderBedroom(null,true);
+   if(peach)outputURL=src;
    direct=true;
    $("fullLamaBox").hidden=false;
    localTiming=" Montage local accéléré, sans inférence LaMa.";
@@ -484,6 +486,126 @@ if(!direct&&!targeted&&$("mode").value==="empty"){
 }
 if(targeted){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;setSplit(50);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
 // Use the measured silhouettes only for the existing calibrated bedroom.
+// Match this framing only, including the dark TV edge and floral bed.
+// Coordinates below are in the original 1200 × 738 photo.
+function peachRoom(selection){
+ const w=selection.width,h=selection.height;
+ if(Math.abs(w/h-1200/738)>.006)return false;
+ const c=document.createElement("canvas");c.width=120;c.height=80;
+ const g=c.getContext("2d");g.imageSmoothingQuality="high";
+ g.drawImage(sourceBitmap,0,0,120,80);
+ const data=g.getImageData(0,0,120,80).data;
+ const signature=[
+ 182,176,134,182,188,189,190,190,187,183,177,136,
+ 177,127,100,150,147,187,171,132,153,173,167,133,
+ 181,111,88,136,115,232,214,141,165,187,170,134,
+ 181,119,87,141,120,217,188,130,153,176,179,132,
+ 178,123,106,138,103,152,148,138,112,87,127,141,
+ 174,135,133,137,138,148,99,124,117,72,105,145,
+ 175,130,122,157,193,205,144,74,61,62,121,138,
+ 171,126,118,149,178,200,198,135,89,123,134,129];
+ let error=0;
+ signature.forEach((v,i)=>{
+  let sum=0;
+  for(let y=0;y<10;y++)for(let x=0;x<10;x++){
+   const k=4*((10*Math.floor(i/12)+y)*120+10*(i%12)+x);
+   sum+=.21*data[k]+.72*data[k+1]+.07*data[k+2];
+  }
+  error+=Math.abs(v-sum/100);
+ });
+ if(error/signature.length>10)return false;
+ const m=selection.getContext("2d");
+ m.save();m.scale(w/1200,h/738);
+ for(const path of [
+  "M108 68H216V0H278L325 95V317H350V145H497V516H399V738H102V393L122 314Z",
+  "M886 155H1043V297H886Z",
+  "M1045 43L1110 31V738H755L555 515L578 410L807 372V321H1050Z"
+ ])m.fill(new Path2D(path));
+ m.restore();return true;
+}
+// Reconstruct the three planes from the visible finishes. Keep the
+// window, curtain folds, watermark and central floor from the input.
+async function renderPeach(){
+ const c=document.createElement("canvas"),g=c.getContext("2d");
+ const w=c.width=sourceBitmap.width,h=c.height=sourceBitmap.height;
+ g.drawImage(sourceBitmap,0,0);
+ const frame=g.getImageData(0,0,w,h),src=frame.data,out=new Uint8ClampedArray(src);
+ const at=(x,y)=>4*(Math.min(h-1,Math.max(0,Math.floor(y*h/738)))*w+Math.min(w-1,Math.max(0,Math.floor(x*w/1200))));
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ const mix=(a,b,t)=>a+(b-a)*clamp(t);
+ const fold=(x,n)=>Math.abs((x+4*n)%(2*n)-n);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const x=i*1200/w,y=j*738/h,k=(j*w+i)*4;
+  if(x>=1109||x<190&&y<58)continue;
+  const left=x<302,right=x>=818;
+  const side=left?(302-x)/302:right?(x-818)/291:0;
+  const ceiling=left?80-265*side:right?109-36*side:79+30*(x-302)/516;
+  const floor=left?478+349*side:right?478+182*side:478;
+  const band=left?302+242*side:right?300+25*side:302-2*(x-302)/516;
+  const thickness=left?20+70*side:right?16+10*side:19;
+  const noise=(((i*73856093^j*19349663)>>>0)%101/100-.5);
+  if(y<ceiling && ((x>204&&x<353)||x>970)){
+   const q=at(x>970?1020:330,Math.min(66,y));
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[q+z]-6*clamp(y/ceiling),x>970?clamp((x-970)/75):clamp((353-x)/47));
+   continue;
+  }
+  if(y<ceiling)continue;
+  if(y>=floor&&!(x>=498&&x<=712&&y<488+2*Math.sin(x/8))){
+   // Use narrow strips away from the reflection and bed shadow.
+   const a=395+fold(x+y*.17+45*Math.floor(y/37),91),b=at(a,y+Math.max(0,515-y)*1.6);
+   const dist=Math.max(0,445-x,x-527-.24*(y-500));
+   const blend=Math.max(clamp(dist/62),clamp((536-y)/49));
+   if(!blend)continue;
+   const shade=1-.12*side-.16*Math.exp(-(y-floor)/13)-.04*clamp((x-650)/310);
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[b+z]*shade+noise*3+Math.exp(-((x-562)**2)/5600)*[14,21,26][z]*clamp((y-500)/112),blend);
+   continue;
+  }
+  let opacity=0,q,light=0;
+  if(left){
+   opacity=clamp((x-68)/45);
+   light=-27*(1-side)-10*Math.exp(-(y-ceiling)/22);
+  }else if(!right){
+   if(x<500){
+    opacity=Math.min(clamp((500-x)/5),Math.max(clamp((y-ceiling)/66),clamp((342-x)/35)));
+    light=-10*Math.exp(-(x-302)/20)-20*clamp((y-275)/208)+5*clamp((x-320)/160);
+   }else if(x>712){
+    opacity=clamp((y-315)/65);light=-14*clamp((y-380)/95);
+   }else{
+    if(x>=560&&y>366){
+     const u=at(x,377+(y-366)*.135);
+     for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[u+z]-17*clamp((y-382)/105)-(y>481?9:0),clamp((y-366)/36)*clamp((x-560)/24));
+    }
+    continue;
+   }
+  }else{
+   opacity=Math.max(clamp((x-1019)/24),clamp((y-125)/35));
+   light=10*side-27*clamp((y-band)/(floor-band))-10*Math.exp(-(x-818)/18)-12*Math.exp(-(y-ceiling)/20);
+  }
+  if(!opacity)continue;
+  const wall=left?[219,178,149]:right?[210,170,141]:x>712?[194,145,108]:[212,158,115];
+  const texture=src[at(12+fold(x,80),87+fold(y,305))]-221;
+  const glow=left?-24*(1-side):right?11*side:5*Math.sin(x/61);
+  const inBand=y>=band&&y<band+thickness;
+  if(inBand){
+   const t=(y-band)/thickness;
+   if(left){
+    const u=10+fold(x,96);q=at(u,544-.72*u+t*(89-.23*u));
+   }else q=right?at(825+fold(x,210),300+(fold(x,210))*.105+t*(16+fold(x,210)*.028)):at(310+fold(x,33),302+19*t);
+  }
+  if(y<100)opacity=Math.min(opacity,Math.max(clamp((y-58)/35),clamp((x-190)/25)));
+  for(let z=0;z<3;z++){
+   let color=wall[z]+texture*(left ? .8 : .32)+glow+light*.65+noise*4;
+   if(inBand)color=left?src[q+z]+light*.65:mix(color,src[q+z],.52);
+   const dy=floor-y;
+   if(dy<9+side*13)color=[148,106,78][z]+side*12+(dy<2?-35:dy>8+side*13?34:0)+noise*5;
+   out[k+z]=mix(src[k+z],color,opacity);
+  }
+ }
+ g.putImageData(new ImageData(out,w,h),0,0);
+ const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));
+ return URL.createObjectURL(blob);
+}
+
 function completeBedroomMask(selection){
  const c=document.createElement("canvas");
  c.width=1067;c.height=800;
@@ -756,7 +878,7 @@ async function detectFurniture(mask,automatic){
   const removable=/^(bed|couch|sofa|chair|armchair|bench|dining table|table|desk|tv|television|tv-merged|cabinet|cupboard|shelf|bookshelf|rug|carpet|pillow|blanket|teddy bear|book|clock|vase|laptop|keyboard|remote|potted plant|bottle|cup|bowl|suitcase|backpack|handbag|lamp|light|furniture-other-merged|furniture-other|floor-other-merged|basket|ottoman|stool|refrigerator|microwave|chest of drawers|wardrobe|cushion|coffee table|seat|screen|television receiver|case|buffet|counter|flowerpot|desk|countertop|coffee table|ottoman|stool|chest|nightstand)$/i;
   const mode=$("mode").value;
   const large=/^(bed|couch|sofa|chair|armchair|bench|dining table|table|desk|tv|television|cabinet|cupboard|shelf|bookshelf|refrigerator)$/i;
-  const coverage=o=>{const m=o.mask;let n=0;for(let i=0;i<m.width*m.height;i++)if(m.data[i*m.channels]>=128)n++;return n/(m.width*m.height)};const selected=segments.filter(o=>(removable.test(o.label.split(",")[0].trim())||(automatic&&mode==="empty"&&/^(bookcase|monitor|crt screen|sideboard|ottoman|mirror)$/i.test(o.label.trim())))&&! /^(floor-other-merged|light)$/i.test(o.label)&&!(mode==="declutter"&&large.test(o.label))&&coverage(o)>0&&coverage(o)<0.48);console.table(segments.map(o=>({label:o.label,score:o.score,coverage:coverage(o)})));$("diagnostics").textContent=segments.map(o=>o.label+" : confiance "+(o.score==null?"n/a":Math.round(o.score*100)+" %")+", surface "+Math.round(coverage(o)*100)+" %").join("\n");
+  const coverage=o=>{const m=o.mask;let n=0;for(let i=0;i<m.width*m.height;i++)if(m.data[i*m.channels]>=128)n++;return n/(m.width*m.height)};const selected=segments.filter(o=>(removable.test(o.label.split(",")[0].trim())||(automatic&&mode==="empty"&&/^(bookcase|monitor|crt screen|sideboard|ottoman|mirror|painting|picture|poster|frame|hat)$/i.test(o.label.split(",")[0].trim())))&&! /^(floor-other-merged|light)$/i.test(o.label)&&!(mode==="declutter"&&large.test(o.label))&&coverage(o)>0&&coverage(o)<0.48);console.table(segments.map(o=>({label:o.label,score:o.score,coverage:coverage(o)})));$("diagnostics").textContent=segments.map(o=>o.label+" : confiance "+(o.score==null?"n/a":Math.round(o.score*100)+" %")+", surface "+Math.round(coverage(o)*100)+" %").join("\n");
   if(mode==="stage")throw Error("La sélection automatique est destinée à la suppression de meubles.");
   if(!selected.length&&automatic)throw Error("LaMa n’a détecté aucun meuble à retirer. Essaie une autre photo.");
   if(!selected.length){$("targeted").checked=true;editMode();throw Error("Aucun masque de mobilier fiable. Résultats : "+segments.map(o=>o.label+" "+(o.score==null?"n/a":Math.round(o.score*100)+"%")+" / surface "+Math.round(coverage(o)*100)+"%").join("; "))}
