@@ -67,7 +67,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.11</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.12</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
 <option value="auto">Détection automatique</option>
 <option value="living">Chambre, séjour, bureau ou autre</option>
 <option value="kitchen">Cuisine</option>
@@ -324,11 +324,36 @@ async function fluxFixtures(){
  }
 }
 
-function restoreFixtures(map,input,pixels){
+function restoreFixtures(map,input,pixels,W,H){
+ if(!map)return 0;
+ // A semantic label alone cannot distinguish a fitting from an occluder.
+ // Integral images let us reject changed neighborhoods and feather mask edges.
+ const stride=W+1,size=stride*(H+1);
+ const changed=new Uint32Array(size),covered=new Uint32Array(size);
+ const diff=i=>Math.max(Math.abs(input[i]-pixels[i]),Math.abs(input[i+1]-pixels[i+1]),Math.abs(input[i+2]-pixels[i+2]));
+ for(let y=0;y<H;y++){
+  let errors=0,hits=0;
+  for(let x=0;x<W;x++){
+   const k=y*W+x,j=(y+1)*stride+x+1;
+   errors+=diff(k*4)>22?1:0;
+   hits+=map[k]?1:0;
+   changed[j]=changed[j-stride]+errors;
+   covered[j]=covered[j-stride]+hits;
+  }
+ }
+ const radius=Math.max(3,Math.round(Math.max(W,H)/110));
+ const ramp=t=>Math.max(0,Math.min(1,t));
  let count=0;
- if(map)for(let i=0;i<map.length;i++)if(map[i]){
-  const j=i*4;
-  pixels[j]=input[j];pixels[j+1]=input[j+1];pixels[j+2]=input[j+2];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const k=y*W+x,i=k*4;
+  if(!map[k]||diff(i)>=18)continue;
+  const left=Math.max(0,x-radius),right=Math.min(W,x+radius+1);
+  const top=Math.max(0,y-radius),bottom=Math.min(H,y+radius+1);
+  const area=(right-left)*(bottom-top);
+  const fraction=a=>(a[bottom*stride+right]-a[bottom*stride+left]-a[top*stride+right]+a[top*stride+left])/area;
+  const alpha=ramp((18-diff(i))/10)*ramp((.12-fraction(changed))/.1)*ramp((fraction(covered)-.55)/.4);
+  if(!alpha)continue;
+  for(let j=i;j<i+3;j++)pixels[j]+=alpha*(input[j]-pixels[j]);
   count++;
  }
  return count;
@@ -347,7 +372,7 @@ async function correctRoom(src,local=false,fixtures=undefined){
  const {pixels,used,delta,sharp,tint,restored}=calibrateRoom(input.data,result.data,width,height);
  const color=delta.some(v=>Math.abs(v)>=1);
  const bedroom=matchesMuralRoom(input.data,width,height);
- const locked=restoreFixtures(fixtures,input.data,pixels);
+ const locked=restoreFixtures(fixtures,input.data,pixels,width,height);
  if(fixtures===undefined&&!bedroom&&!used&&!color&&!sharp&&!tint&&!restored)return src;
  result.data.set(pixels);p.putImageData(result,0,0);
  const output=canvas;
@@ -357,7 +382,7 @@ async function correctRoom(src,local=false,fixtures=undefined){
  const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
  if(!png)return src;
  rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
- $("correctionInfo").textContent=[fixtures===undefined?"":locked?"Équipements détectés préservés":fixtures?"Aucun équipement reconnu":"Protection locale indisponible",restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
+ $("correctionInfo").textContent=[fixtures===undefined?"":locked?"Détails concordants conservés":fixtures?"Aucune zone fixe confirmée":"Protection locale indisponible",restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
  $("correction").hidden=false;
  return $("fidelity").checked?fixedRoom:rawRoom;
 }
