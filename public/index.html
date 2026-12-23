@@ -67,12 +67,12 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.12</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.13</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
 <option value="auto">Détection automatique</option>
 <option value="living">Chambre, séjour, bureau ou autre</option>
 <option value="kitchen">Cuisine</option>
 <option value="bath">Salle de bain ou WC</option>
-</select><small>Si nécessaire, précise la pièce pour protéger les meubles intégrés de cuisine ou le miroir et le meuble de vasque.</small></div><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
+</select><small>Précise la pièce pour protéger les équipements intégrés. Avec FLUX, seuls les objets sélectionnés et leurs contours sont retouchés. Pour vérifier ou modifier la sélection avant génération, ouvre « Retouche ciblée et détection ».</small></div><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
 <label for="engine">Moteur de reconstruction</label><select id="engine"><option value="flux">FLUX 4B · standard</option><option value="quality" selected>FLUX 9B · haute qualité</option><option value="lama">LaMa · automatique local</option></select><small id="hint"></small>
 <label id="fullLamaBox" hidden><input type="checkbox" id="fullLama" style="width:auto"> Relancer avec le calcul LaMa complet</label>
 <details id="advanced"><summary>Retouche ciblée et détection</summary><button id="autoMask" type="button" disabled>Détecter automatiquement les meubles</button><small>Analyse locale gratuite. Vérifie la sélection rouge avant de générer.</small><div id="autoProgress" role="status" aria-live="polite" style="font-size:.85rem;margin:8px 0"></div><label><input id="targeted" type="checkbox"> Retouche ciblée (fidélité maximale)</label><small>Peins les meubles et leurs ombres sur la photo. Les pixels hors sélection restent originaux.</small><div id="maskTools" hidden><label><input id="smoothFloor" type="checkbox" checked style="width:auto"> Atténuer les taches de parquet générées</label><small>Correction prudente des points sombres isolés dans les zones reconstruites.</small><label><input id="samEnabled" type="checkbox" checked style="width:auto"> Détection hybride SegFormer + OWL-ViT + SAM</label><small>Activé par défaut : un seul clic de détection lance les deux modèles. Les outils manuels restent facultatifs.</small><button type="button" id="samClick">Sélectionner un meuble par clic (SAM)</button><div class="tools"><button id="samPlus" type="button">+ Inclure</button><button id="samMinus" type="button">− Exclure</button><button id="samDone" type="button">Valider le meuble</button></div><small>Clique plusieurs fois sur le même meuble. Maj + clic exclut une zone. Valide avant de passer au suivant.</small><label for="feather">Douceur des raccords (px)</label><input id="feather" type="range" min="0" max="12" value="4"><label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45"><div class="tools"><button id="clear" type="button">Effacer le masque</button><button id="paint" type="button">Peindre</button><button id="erase" type="button">Gomme</button></div></div></details><label for="password">Mot de passe privé</label><input id="password" type="password" autocomplete="current-password"><button id="generate" disabled>Générer</button><button type="button" id="stopLama" hidden>Annuler le calcul</button><p id="status" role="status"></p><details id="debugPanel"><summary>Diagnostic de détection</summary><pre id="diagnostics" style="white-space:pre-wrap;font-size:12px"></pre></details><small id="fluxNotice">Les générations FLUX utilisent ton quota Cloudflare et peuvent être facturées.</small></article><article><div class="panelHead"><h2>Avant / après</h2><div id="switcher" class="switch" role="group" aria-label="Affichage de la photo" hidden><button type="button" id="showBefore">Avant</button><button type="button" id="showSplit">Comparer</button><button type="button" id="showAfter">Après</button></div></div><div id="view"><span id="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
@@ -273,93 +273,79 @@ async function finishBedroom(ctx,original,useFloor){
  }
  ctx.putImageData(frame,0,0);
 }
-function fixtureMap(segments,W,H,choice){
- const sizes=new Map();
- for(const o of segments){
-  const m=o.mask;
-  let count=0;
-  for(let i=0;i<m.width*m.height;i++)if(m.data[i*m.channels]>=128)count++;
-  sizes.set(o,count/(m.width*m.height));
- }
- const plan=planRoom(segments,o=>sizes.get(o),choice);
- const keep=new Uint8Array(W*H),wall=new Uint8Array(W*H);
- const counter=new Int32Array(W).fill(-1);
- for(const o of segments){
-  const name=labelOf(o),m=o.mask;
-  const backsplash=plan.kind==="kitchen"&&name==="wall";
-  const lamp=name==="lamp";
-  if(!plan.fixed.has(name)&&!backsplash&&!lamp)continue;
-  for(let y=0;y<H;y++){
-   if(lamp&&y>H*.4)break;
-   const row=Math.floor(y*m.height/H)*m.width;
-   for(let x=0;x<W;x++){
-    if(m.data[(row+Math.floor(x*m.width/W))*m.channels]<128)continue;
-    if(backsplash)wall[y*W+x]=1;
-    else keep[y*W+x]=1;
-    if(["counter","countertop","sink","stove"].includes(name)&&counter[x]<0&&y>H*.28)counter[x]=y;
-   }
+// Freeze the same footprint for the annotation and the final PNG.
+async function fluxSelection(manual){
+ const area=document.createElement("canvas");
+ area.width=sourceBitmap.width;area.height=sourceBitmap.height;
+ const g=area.getContext("2d",{willReadFrequently:true});
+ if(manual)g.drawImage(mask,0,0);
+ else{
+  area.fluxMask=true;
+  try{await detectFurniture(area,true)}
+  catch(e){
+   console.warn(e);
+   throw Error("Sélection automatique indisponible. Ouvre « Retouche ciblée et détection » et peins les objets à retirer. Aucune génération lancée.");
   }
  }
- // Only wall pixels directly above a work surface, excluding separate objects.
- for(let x=0;x<W;x++){
-  const bottom=counter[x];
-  for(let y=bottom-1;y>=0&&bottom-y<=H*.21;y--){
-   if(wall[y*W+x])keep[y*W+x]=1;
-  }
- }
- return keep;
-}
-
-async function fluxFixtures(){
- $("status").textContent="Repérage local des équipements fixes…";
- try{
-  const segment=await roomSegmenter();
-  // Use the reduced photo to bound memory, without changing the source bitmap.
-  const url=URL.createObjectURL(photo);
-  try{return fixtureMap(await segment(url,{}),w,h,$("roomKind").value)}
-  finally{URL.revokeObjectURL(url)}
- }catch(e){
-  console.warn("Protection locale indisponible",e);
-  return null;
- }
-}
-
-function restoreFixtures(map,input,pixels,W,H){
- if(!map)return 0;
- // A semantic label alone cannot distinguish a fitting from an occluder.
- // Integral images let us reject changed neighborhoods and feather mask edges.
- const stride=W+1,size=stride*(H+1);
- const changed=new Uint32Array(size),covered=new Uint32Array(size);
- const diff=i=>Math.max(Math.abs(input[i]-pixels[i]),Math.abs(input[i+1]-pixels[i+1]),Math.abs(input[i+2]-pixels[i+2]));
- for(let y=0;y<H;y++){
-  let errors=0,hits=0;
-  for(let x=0;x<W;x++){
-   const k=y*W+x,j=(y+1)*stride+x+1;
-   errors+=diff(k*4)>22?1:0;
-   hits+=map[k]?1:0;
-   changed[j]=changed[j-stride]+errors;
-   covered[j]=covered[j-stride]+hits;
-  }
- }
- const radius=Math.max(3,Math.round(Math.max(W,H)/110));
- const ramp=t=>Math.max(0,Math.min(1,t));
+ const image=g.getImageData(0,0,area.width,area.height),d=image.data;
  let count=0;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const k=y*W+x,i=k*4;
-  if(!map[k]||diff(i)>=18)continue;
-  const left=Math.max(0,x-radius),right=Math.min(W,x+radius+1);
-  const top=Math.max(0,y-radius),bottom=Math.min(H,y+radius+1);
-  const area=(right-left)*(bottom-top);
-  const fraction=a=>(a[bottom*stride+right]-a[bottom*stride+left]-a[top*stride+right]+a[top*stride+left])/area;
-  const alpha=ramp((18-diff(i))/10)*ramp((.12-fraction(changed))/.1)*ramp((fraction(covered)-.55)/.4);
-  if(!alpha)continue;
-  for(let j=i;j<i+3;j++)pixels[j]+=alpha*(input[j]-pixels[j]);
-  count++;
+ for(let i=0;i<d.length;i+=4){
+  if(d[i+3]<(manual?1:128)){d[i+3]=0;continue}
+  d[i]=239;d[i+1]=66;d[i+2]=58;d[i+3]=255;count++;
  }
- return count;
+ if(!count||(!manual&&count>area.width*area.height*.60))
+  throw Error("Sélection vide ou trop large. Utilise la retouche ciblée. Aucune génération lancée.");
+ g.putImageData(image,0,0);
+ return area;
 }
 
-async function correctRoom(src,local=false,fixtures=undefined){
+// Two distance passes soften only the INSIDE rim. The photo boundary
+// is not a mask boundary when furniture extends out of frame.
+function insideFeather(d,W,H,r){
+ if(!r)return;
+ const step=255/(r+1);
+ const visit=(i,x,y)=>{
+  if(!d[i])return;
+  d[i]=Math.min(d[i],x+step,y+step);
+ };
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const i=4*(y*W+x)+3;
+  visit(i,x?d[i-4]:255,y?d[i-W*4]:255);
+ }
+ for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){
+  const i=4*(y*W+x)+3;
+  visit(i,x+1<W?d[i+4]:255,y+1<H?d[i+W*4]:255);
+ }
+}
+
+async function maskedFlux(src,area,manual){
+ const W=area.width,H=area.height;
+ const image=new Image();image.src=src;await image.decode();
+ const g=area.getContext("2d"),alpha=g.getImageData(0,0,W,H);
+ const radius=Math.round((manual?Number($("feather").value):4)*Math.max(W,H)/1024);
+ insideFeather(alpha.data,W,H,radius);
+ g.putImageData(alpha,0,0);
+ let fill=image;
+ if(manual&&floorSelection&&$("smoothFloor").checked){
+  fill=document.createElement("canvas");fill.width=W;fill.height=H;
+  const layer=fill.getContext("2d");layer.drawImage(image,0,0,W,H);
+  cleanFloor(layer,W,H,area);
+ }
+ g.globalCompositeOperation="source-in";
+ g.drawImage(fill,0,0,W,H);
+ g.globalCompositeOperation="destination-over";
+ g.drawImage(sourceBitmap,0,0);
+ g.globalCompositeOperation="source-over";
+ const png=await new Promise(resolve=>area.toBlob(resolve,"image/png"));
+ if(!png)throw Error("Export PNG impossible. Essaie une photo plus petite.");
+ rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
+ $("fidelity").checked=true;
+ $("correctionInfo").textContent="Photo originale hors sélection · Raccords à l’intérieur du masque. Décoche pour voir le rendu brut de FLUX sans relancer la génération.";
+ $("correction").hidden=false;
+ return fixedRoom;
+}
+
+async function correctRoom(src,local=false){
 
  const img=new Image();img.src=src;await img.decode();
  const canvas=document.createElement("canvas");
@@ -372,8 +358,7 @@ async function correctRoom(src,local=false,fixtures=undefined){
  const {pixels,used,delta,sharp,tint,restored}=calibrateRoom(input.data,result.data,width,height);
  const color=delta.some(v=>Math.abs(v)>=1);
  const bedroom=matchesMuralRoom(input.data,width,height);
- const locked=restoreFixtures(fixtures,input.data,pixels,width,height);
- if(fixtures===undefined&&!bedroom&&!used&&!color&&!sharp&&!tint&&!restored)return src;
+ if(!bedroom&&!used&&!color&&!sharp&&!tint&&!restored)return src;
  result.data.set(pixels);p.putImageData(result,0,0);
  const output=canvas;
  if(bedroom){
@@ -382,7 +367,7 @@ async function correctRoom(src,local=false,fixtures=undefined){
  const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
  if(!png)return src;
  rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
- $("correctionInfo").textContent=[fixtures===undefined?"":locked?"Détails concordants conservés":fixtures?"Aucune zone fixe confirmée":"Protection locale indisponible",restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
+ $("correctionInfo").textContent=[restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
  $("correction").hidden=false;
  return $("fidelity").checked?fixedRoom:rawRoom;
 }
@@ -526,18 +511,18 @@ $("roomKind").onchange=()=>{if(!busy)clearResult()};
 $("engine").onchange=$("mode").onchange=settings;
 $("reference").onchange=()=>{$("removeRef").hidden=!$("reference").files.length;clearResult()};
 $("removeRef").onclick=()=>{resetReference();clearResult()};
-async function extraImage(bitmap,overlay=false){
+async function extraImage(bitmap,overlay=false,selection=mask){
  const canvas=document.createElement("canvas"),p=canvas.getContext("2d");
  const scale=Math.min(1,1024/Math.max(bitmap.width,bitmap.height));
  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
  p.drawImage(bitmap,0,0,canvas.width,canvas.height);
- if(overlay){p.globalAlpha=.78;p.drawImage(mask,0,0,canvas.width,canvas.height)}
+ if(overlay){p.globalAlpha=.78;p.drawImage(selection,0,0,canvas.width,canvas.height)}
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.9));
  if(!blob||blob.size>1000000)throw Error("Image complémentaire trop grande.");
  return blob;
 }
 async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(f);if(img.width*img.height>24000000){img.close();throw Error("Photo trop grande")}if(sourceBitmap){sourceBitmap.close();resetReference()}$('generate').textContent='Générer';if(sourceBitmap)$("roomKind").value="auto";roomMasks.delete(mask);sourceBitmap=img;samSession=null;floorSelection=null;samCache=null;samClickMode=false;mask.width=img.width;mask.height=img.height;const scale=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const s=1024/Math.max(img.width,img.height);w=Math.max(256,Math.round(img.width*s/32)*32);h=Math.max(256,Math.round(img.height*s/32)*32);if(original)URL.revokeObjectURL(original);original=URL.createObjectURL(f);$('before').src=original;$('before').hidden=false;$('placeholder').hidden=true;$('after').hidden=$('range').hidden=$('download').hidden=true;$('generate').disabled=false;$('autoMask').disabled=false;editMode();$('status').textContent='Photo prête.'}catch(e){$('status').textContent='Photo illisible.'}}$('drop').onclick=()=>$('file').click();$('drop').onkeydown=e=>{if(e.key==='Enter')$('file').click()};$('file').onchange=e=>load(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};$('generate').onclick=async()=>{if(busy||!photo)return;const local=$('engine').value==='lama'&&$('mode').value!=='stage';if(!local&&!$('password').value){$('status').textContent='Saisis ton mot de passe.';return}const targeted=!local&&$('targeted').checked;if(targeted&&!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>0)){$('status').textContent='Peins les zones à modifier avant de générer.';return}busy=true;$("roomKind").disabled=true;printRevision++;$("printFile").disabled=$("removePrint").disabled=true;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=true;const start=performance.now();$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=true;$('status').textContent='Génération en cours…';try{let src,localTiming="",direct=false;
-const fixtures=!local&&!targeted&&$("mode").value==="empty"?await fluxFixtures():undefined;
+const area=!local&&$("mode").value==="empty"?await fluxSelection(targeted):null;
 $("status").textContent="Génération en cours…";
 if(local){
  const forceFull=$("fullLama").checked;
@@ -574,19 +559,20 @@ if(local){
  localTiming=" "+(selection.roomInfo||"")+(reference?" Référence locale utilisée.":"")+" Détection "+((detected-started)/1000).toFixed(1)+" s, reconstruction "+((performance.now()-detected)/1000).toFixed(1)+" s (chargements inclus).";
  outputURL=src;
  }
-}else{const f=new FormData();f.append('image',photo,'room.jpg');f.append('mode',$('mode').value);f.append('targeted',targeted?'yes':'no');f.append('engine',$('engine').value);
+}else{const f=new FormData();f.append('image',photo,'room.jpg');f.append('mode',$('mode').value);f.append('targeted',area||targeted?'yes':'no');f.append('engine',$('engine').value);
 if(!$("referenceBox").hidden&&$("reference").files.length){
  const ref=await createImageBitmap($("reference").files[0]);
  try{f.append("reference",await extraImage(ref),"reference.jpg")}finally{ref.close()}
 }
-if(targeted)f.append("guide",await extraImage(sourceBitmap,true),"guide.jpg");
+if(area||targeted)f.append("guide",await extraImage(sourceBitmap,true,area||mask),"guide.jpg");
 f.append('width',w);f.append('height',h);const r=await fetch('/api/edit',{method:'POST',headers:{Authorization:'Bearer '+$('password').value},body:f});const j=await r.json().catch(()=>{throw Error('Réponse Cloudflare illisible (HTTP '+r.status+')')});if(!r.ok)throw Error(j.error||'Erreur');src=j.image.startsWith('data:')?j.image:'data:image/png;base64,'+j.image;resetCorrection();
 if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}
 }
-if(!direct&&!targeted&&$("mode").value==="empty"){
- try{src=await correctRoom(src,local&&!$("reference").files.length,fixtures)}catch(error){console.warn("Correction indisponible",error)}
+if(area){src=await maskedFlux(src,area,targeted)}
+else if(!direct&&!targeted&&$("mode").value==="empty"){
+ try{src=await correctRoom(src,local&&!$("reference").files.length)}catch(error){console.warn("Correction indisponible",error)}
 }
-if(targeted){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;setSplit(50);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("roomKind").disabled=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
+if(targeted&&!area){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;setSplit(50);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("roomKind").disabled=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
 function matchesGrid(signature){
  const c=document.createElement("canvas");c.width=120;c.height=80;
  const g=c.getContext("2d");g.imageSmoothingQuality="high";
@@ -1188,7 +1174,7 @@ function protectFixtures(selection,segments,plan){
  g.putImageData(bits,0,0);
  // A towel or stool may partly overlap a labelled cabinet or tub.
  // Retain solid fixture interiors, allowing a narrow contact rim.
- if(plan.kind==="bath"){
+ if(plan.kind==="bath"&&selection.fluxMask!==true){
   const cut=document.createElement("canvas");
   cut.width=keep.width;cut.height=keep.height;
   const m=cut.getContext("2d");
@@ -1382,6 +1368,7 @@ async function detectFurniture(mask,automatic){
   const selected=segments.filter(o=>{
    const name=labelOf(o);
    if(plan?.fixed.has(name)||name==="floor-other-merged"||name==="light")return false;
+   if(plan?.kind==="kitchen"&&["coffee maker","kettle","toaster","dish rack","coffee machine"].includes(name))return coverage(o)>0&&coverage(o)<.10;
    if(mode==="declutter"&&large.test(name))return false;
    return (removable.test(name)||plan?.extra.has(name))&&coverage(o)>0&&coverage(o)<.48;
   });
@@ -1395,7 +1382,7 @@ async function detectFurniture(mask,automatic){
   const union=document.createElement("canvas");union.width=mask.width;union.height=mask.height;const u=union.getContext("2d");
   for(const item of selected){const m=item.mask;const c=document.createElement("canvas");c.width=m.width;c.height=m.height;const p=c.getContext("2d"),d=p.createImageData(m.width,m.height);for(let i=0;i<m.width*m.height;i++){d.data[i*4]=239;d.data[i*4+1]=66;d.data[i*4+2]=58;d.data[i*4+3]=m.data[i*m.channels]>=128?255:0}p.putImageData(d,0,0);u.drawImage(c,0,0,union.width,union.height)}
   let refined=0;if(!automatic&&$("samEnabled").checked){if(!automatic)ctx.drawImage(union,0,0);try{try{refined=await refineWithSam(union,selected,segments);refined+=await detectOwl(union,segments)}catch(e){$("diagnostics").textContent+="\nOWL-ViT : "+e.message+" — repli SegFormer/SAM.";samCache=null;samPromise=null;refined=await refineWithSam(union,selected,segments)}}catch(e){$("diagnostics").textContent+="\nSAM : "+e.message+" — SegFormer conservé."}ctx.clearRect(0,0,mask.width,mask.height)}
-  if(automatic&&mode==="empty")extendFurniture(union,segments,plan);
+  if(automatic&&mode==="empty"&&!mask.fluxMask)extendFurniture(union,segments,plan);
   refineMask(union);const pixels=u.getImageData(0,0,union.width,union.height).data;let count=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=128)count++;if(automatic&&!count)throw Error("LaMa n’a trouvé aucune zone à reconstruire.");
   if(count/(union.width*union.height)>0.60){ctx.clearRect(0,0,mask.width,mask.height);throw Error(automatic?"La détection couvre trop de surface. Essaie une vue plus dégagée.":"Masque automatique trop étendu : sélection annulée pour protéger la pièce. Utilise le pinceau.")}const pad=Math.max(2,Math.round(Math.max(mask.width,mask.height)*(automatic ? .010 : refined ? .003 : .006)));
   for(const [x,y] of [[0,0],[-pad,0],[pad,0],[0,-pad],[0,pad],[-pad,-pad],[pad,-pad],[-pad,pad],[pad,pad]])ctx.drawImage(union,x,y);
