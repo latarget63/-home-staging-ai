@@ -67,7 +67,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.10</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.11</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
 <option value="auto">Détection automatique</option>
 <option value="living">Chambre, séjour, bureau ou autre</option>
 <option value="kitchen">Cuisine</option>
@@ -273,7 +273,68 @@ async function finishBedroom(ctx,original,useFloor){
  }
  ctx.putImageData(frame,0,0);
 }
-async function correctRoom(src,local=false){
+function fixtureMap(segments,W,H,choice){
+ const sizes=new Map();
+ for(const o of segments){
+  const m=o.mask;
+  let count=0;
+  for(let i=0;i<m.width*m.height;i++)if(m.data[i*m.channels]>=128)count++;
+  sizes.set(o,count/(m.width*m.height));
+ }
+ const plan=planRoom(segments,o=>sizes.get(o),choice);
+ const keep=new Uint8Array(W*H),wall=new Uint8Array(W*H);
+ const counter=new Int32Array(W).fill(-1);
+ for(const o of segments){
+  const name=labelOf(o),m=o.mask;
+  const backsplash=plan.kind==="kitchen"&&name==="wall";
+  const lamp=name==="lamp";
+  if(!plan.fixed.has(name)&&!backsplash&&!lamp)continue;
+  for(let y=0;y<H;y++){
+   if(lamp&&y>H*.4)break;
+   const row=Math.floor(y*m.height/H)*m.width;
+   for(let x=0;x<W;x++){
+    if(m.data[(row+Math.floor(x*m.width/W))*m.channels]<128)continue;
+    if(backsplash)wall[y*W+x]=1;
+    else keep[y*W+x]=1;
+    if(["counter","countertop","sink","stove"].includes(name)&&counter[x]<0&&y>H*.28)counter[x]=y;
+   }
+  }
+ }
+ // Only wall pixels directly above a work surface, excluding separate objects.
+ for(let x=0;x<W;x++){
+  const bottom=counter[x];
+  for(let y=bottom-1;y>=0&&bottom-y<=H*.21;y--){
+   if(wall[y*W+x])keep[y*W+x]=1;
+  }
+ }
+ return keep;
+}
+
+async function fluxFixtures(){
+ $("status").textContent="Repérage local des équipements fixes…";
+ try{
+  const segment=await roomSegmenter();
+  // Use the reduced photo to bound memory, without changing the source bitmap.
+  const url=URL.createObjectURL(photo);
+  try{return fixtureMap(await segment(url,{}),w,h,$("roomKind").value)}
+  finally{URL.revokeObjectURL(url)}
+ }catch(e){
+  console.warn("Protection locale indisponible",e);
+  return null;
+ }
+}
+
+function restoreFixtures(map,input,pixels){
+ let count=0;
+ if(map)for(let i=0;i<map.length;i++)if(map[i]){
+  const j=i*4;
+  pixels[j]=input[j];pixels[j+1]=input[j+1];pixels[j+2]=input[j+2];
+  count++;
+ }
+ return count;
+}
+
+async function correctRoom(src,local=false,fixtures=undefined){
 
  const img=new Image();img.src=src;await img.decode();
  const canvas=document.createElement("canvas");
@@ -286,7 +347,8 @@ async function correctRoom(src,local=false){
  const {pixels,used,delta,sharp,tint,restored}=calibrateRoom(input.data,result.data,width,height);
  const color=delta.some(v=>Math.abs(v)>=1);
  const bedroom=matchesMuralRoom(input.data,width,height);
- if(!bedroom&&!used&&!color&&!sharp&&!tint&&!restored)return src;
+ const locked=restoreFixtures(fixtures,input.data,pixels);
+ if(fixtures===undefined&&!bedroom&&!used&&!color&&!sharp&&!tint&&!restored)return src;
  result.data.set(pixels);p.putImageData(result,0,0);
  const output=canvas;
  if(bedroom){
@@ -295,7 +357,7 @@ async function correctRoom(src,local=false){
  const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
  if(!png)return src;
  rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
- $("correctionInfo").textContent=[restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
+ $("correctionInfo").textContent=[fixtures===undefined?"":locked?"Équipements détectés préservés":fixtures?"Aucun équipement reconnu":"Protection locale indisponible",restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
  $("correction").hidden=false;
  return $("fidelity").checked?fixedRoom:rawRoom;
 }
@@ -417,7 +479,7 @@ function settings(){
  $("engine").querySelector('[value="lama"]').disabled=stage;
  if(stage&&$("engine").value==="lama")$("engine").value="flux";
  const local=$("engine").value==="lama";
- $("roomBox").hidden=!local||$("mode").value!=="empty";
+ $("roomBox").hidden=$("mode").value!=="empty";
  $("referenceBox").hidden=$("mode").value!=="empty";
  $("referenceBox").querySelector("small").textContent=local?"Vue vide avec exactement le même cadrage. Les zones détectées seront copiées localement depuis cette vue.":"Une vue vide de la même pièce peut guider la reconstruction.";
  $("password").hidden=document.querySelector('label[for="password"]').hidden=local;
@@ -449,7 +511,10 @@ async function extraImage(bitmap,overlay=false){
  if(!blob||blob.size>1000000)throw Error("Image complémentaire trop grande.");
  return blob;
 }
-async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(f);if(img.width*img.height>24000000){img.close();throw Error("Photo trop grande")}if(sourceBitmap){sourceBitmap.close();resetReference()}$('generate').textContent='Générer';if(sourceBitmap)$("roomKind").value="auto";sourceBitmap=img;samSession=null;floorSelection=null;samCache=null;samClickMode=false;mask.width=img.width;mask.height=img.height;const scale=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const s=1024/Math.max(img.width,img.height);w=Math.max(256,Math.round(img.width*s/32)*32);h=Math.max(256,Math.round(img.height*s/32)*32);if(original)URL.revokeObjectURL(original);original=URL.createObjectURL(f);$('before').src=original;$('before').hidden=false;$('placeholder').hidden=true;$('after').hidden=$('range').hidden=$('download').hidden=true;$('generate').disabled=false;$('autoMask').disabled=false;editMode();$('status').textContent='Photo prête.'}catch(e){$('status').textContent='Photo illisible.'}}$('drop').onclick=()=>$('file').click();$('drop').onkeydown=e=>{if(e.key==='Enter')$('file').click()};$('file').onchange=e=>load(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};$('generate').onclick=async()=>{if(busy||!photo)return;const local=$('engine').value==='lama'&&$('mode').value!=='stage';if(!local&&!$('password').value){$('status').textContent='Saisis ton mot de passe.';return}const targeted=!local&&$('targeted').checked;if(targeted&&!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>0)){$('status').textContent='Peins les zones à modifier avant de générer.';return}busy=true;$("roomKind").disabled=true;printRevision++;$("printFile").disabled=$("removePrint").disabled=true;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=true;const start=performance.now();$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=true;$('status').textContent='Génération en cours…';try{let src,localTiming="",direct=false;if(local){
+async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(f);if(img.width*img.height>24000000){img.close();throw Error("Photo trop grande")}if(sourceBitmap){sourceBitmap.close();resetReference()}$('generate').textContent='Générer';if(sourceBitmap)$("roomKind").value="auto";roomMasks.delete(mask);sourceBitmap=img;samSession=null;floorSelection=null;samCache=null;samClickMode=false;mask.width=img.width;mask.height=img.height;const scale=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const s=1024/Math.max(img.width,img.height);w=Math.max(256,Math.round(img.width*s/32)*32);h=Math.max(256,Math.round(img.height*s/32)*32);if(original)URL.revokeObjectURL(original);original=URL.createObjectURL(f);$('before').src=original;$('before').hidden=false;$('placeholder').hidden=true;$('after').hidden=$('range').hidden=$('download').hidden=true;$('generate').disabled=false;$('autoMask').disabled=false;editMode();$('status').textContent='Photo prête.'}catch(e){$('status').textContent='Photo illisible.'}}$('drop').onclick=()=>$('file').click();$('drop').onkeydown=e=>{if(e.key==='Enter')$('file').click()};$('file').onchange=e=>load(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};$('generate').onclick=async()=>{if(busy||!photo)return;const local=$('engine').value==='lama'&&$('mode').value!=='stage';if(!local&&!$('password').value){$('status').textContent='Saisis ton mot de passe.';return}const targeted=!local&&$('targeted').checked;if(targeted&&!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>0)){$('status').textContent='Peins les zones à modifier avant de générer.';return}busy=true;$("roomKind").disabled=true;printRevision++;$("printFile").disabled=$("removePrint").disabled=true;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=true;const start=performance.now();$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=true;$('status').textContent='Génération en cours…';try{let src,localTiming="",direct=false;
+const fixtures=!local&&!targeted&&$("mode").value==="empty"?await fluxFixtures():undefined;
+$("status").textContent="Génération en cours…";
+if(local){
  const forceFull=$("fullLama").checked;
  clearResult();
  const selection=document.createElement("canvas");
@@ -494,7 +559,7 @@ f.append('width',w);f.append('height',h);const r=await fetch('/api/edit',{method
 if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}
 }
 if(!direct&&!targeted&&$("mode").value==="empty"){
- try{src=await correctRoom(src,local&&!$("reference").files.length)}catch(error){console.warn("Correction indisponible",error)}
+ try{src=await correctRoom(src,local&&!$("reference").files.length,fixtures)}catch(error){console.warn("Correction indisponible",error)}
 }
 if(targeted){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;setSplit(50);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("roomKind").disabled=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
 function matchesGrid(signature){
@@ -1068,12 +1133,13 @@ function planRoom(segments,coverage,choice){
   else if(has("sink")&&has("mirror","towel"))kind="bath";
   else kind="living";
  }
- const fixed=new Set(["windowpane","window","curtain","blind","door","screen door","column","stairs","step","stairway","railing","bannister","ceiling","fireplace","radiator","light","sconce","chandelier","bathtub","toilet","shower","sink","hood","kitchen island","countertop","stove","dishwasher","oven"]);
+ const fixed=new Set(["windowpane","window","curtain","blind","door","screen door","column","stairs","step","stairway","railing","bannister","ceiling","fireplace","radiator","light","sconce","chandelier","bathtub","toilet","shower","sink","hood","kitchen island","countertop","stove","dishwasher","oven","smoke detector","switch","socket","pendant light","ceiling fan","cooktop","backsplash"]);
  if(kind==="bath"||kind==="kitchen"||kind==="living"&&has("sink")&&choice==="auto"){
   for(const name of ["cabinet","cupboard","counter","bar"])fixed.add(name);
  }
  if(kind==="bath")fixed.add("mirror");
  const extra=new Set(["bookcase","monitor","crt screen","sideboard","mirror","painting","picture","poster","frame","hat","plant","flower","pot","box","computer","swivel chair","apparel","towel","food","tray","plate","glass","ashcan","bag","ball","sculpture","cradle","pool table","plaything","bicycle","bulletin board","flag","barrel","washer","fan","arcade machine"]);
+ if(has("chandelier"))fixed.add("fan");
  return {kind,fixed,extra};
 }
 function protectFixtures(selection,segments,plan){
@@ -1097,7 +1163,7 @@ function protectFixtures(selection,segments,plan){
  g.putImageData(bits,0,0);
  // A towel or stool may partly overlap a labelled cabinet or tub.
  // Retain solid fixture interiors, allowing a narrow contact rim.
- if(plan.kind!=="living"){
+ if(plan.kind==="bath"){
   const cut=document.createElement("canvas");
   cut.width=keep.width;cut.height=keep.height;
   const m=cut.getContext("2d");
@@ -1255,11 +1321,15 @@ async function sideViews(segments,segmenter,coverage,plan){
  return extra;
 }
 
+function roomSegmenter(){
+  if(!segmenterPromise)segmenterPromise=(async()=>{let lib;try{lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2")}catch(e){try{lib=await import("https://esm.sh/@huggingface/transformers@3.7.2")}catch(e){throw Error("Bibliothèque IA inaccessible (CDN). Vérifie les bloqueurs de contenu.")}}const {pipeline,env,RawImage}=lib;env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+'/model-files/';env.remotePathTemplate='{model}/resolve/{revision}/';env.backends.onnx.wasm.numThreads=1;let detector;try{const base=location.origin+"/model-files/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/";for(const name of ["config.json","preprocessor_config.json"]){let response;try{response=await fetch(base+name,{cache:"no-cache"})}catch(e){throw Error("Accès réseau impossible : "+base+name)}if(!response.ok)throw Error("HTTP "+response.status+" : "+base+name);await response.json()}detector=await pipeline("image-segmentation","Xenova/segformer-b0-finetuned-ade-512-512",{device:"wasm",dtype:"fp32",revision:"63d300a3407d18a85b0662c05536a02fb848ecfc",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement IA : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})}catch(e){throw Error("Chargement modèle/ONNX : "+e.message)}return async(url,opts)=>detector(await RawImage.fromBlob(await (await fetch(url)).blob()),opts)})().catch(e=>{segmenterPromise=null;throw e});
+  return segmenterPromise;
+}
 async function detectFurniture(mask,automatic){
+  roomMasks.delete(mask);
  const ctx=mask.getContext("2d");
  $("status").textContent="Chargement du détecteur local (première utilisation plus longue)…";
-  if(!segmenterPromise)segmenterPromise=(async()=>{let lib;try{lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2")}catch(e){try{lib=await import("https://esm.sh/@huggingface/transformers@3.7.2")}catch(e){throw Error("Bibliothèque IA inaccessible (CDN). Vérifie les bloqueurs de contenu.")}}const {pipeline,env,RawImage}=lib;env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+'/model-files/';env.remotePathTemplate='{model}/resolve/{revision}/';env.backends.onnx.wasm.numThreads=1;let detector;try{const base=location.origin+"/model-files/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/";for(const name of ["config.json","preprocessor_config.json"]){let response;try{response=await fetch(base+name,{cache:"no-cache"})}catch(e){throw Error("Accès réseau impossible : "+base+name)}if(!response.ok)throw Error("HTTP "+response.status+" : "+base+name);await response.json()}detector=await pipeline("image-segmentation","Xenova/segformer-b0-finetuned-ade-512-512",{device:"wasm",dtype:"fp32",revision:"63d300a3407d18a85b0662c05536a02fb848ecfc",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement IA : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})}catch(e){throw Error("Chargement modèle/ONNX : "+e.message)}return async(url,opts)=>detector(await RawImage.fromBlob(await (await fetch(url)).blob()),opts)})().catch(e=>{segmenterPromise=null;throw e});
-  const segmenter=await segmenterPromise;
+  const segmenter=await roomSegmenter();
   $("status").textContent="Détection des objets en cours…";
   const segments=await segmenter(original,{});floorSelection=segments.find(o=>/^floor(?:,|$)/i.test(o.label))?.mask||null;
   const removable=/^(bed|couch|sofa|chair|armchair|bench|dining table|table|desk|tv|television|tv-merged|cabinet|cupboard|shelf|bookshelf|rug|carpet|pillow|blanket|teddy bear|book|clock|vase|laptop|keyboard|remote|potted plant|bottle|cup|bowl|suitcase|backpack|handbag|lamp|light|furniture-other-merged|furniture-other|floor-other-merged|basket|ottoman|stool|refrigerator|microwave|chest of drawers|wardrobe|cushion|coffee table|seat|screen|television receiver|case|buffet|counter|flowerpot|desk|countertop|coffee table|ottoman|stool|chest|nightstand)$/i;
@@ -1272,13 +1342,15 @@ async function detectFurniture(mask,automatic){
    areas.set(item,n/(m.width*m.height));
   }
   const coverage=o=>areas.get(o);
-  const plan=automatic&&mode==="empty"?planRoom(segments,coverage,$("roomKind").value):null;
-  if(plan&&segments.some(o=>labelOf(o)==="chandelier"&&coverage(o)>.0005)){
-   plan.fixed.add("fan");
-   for(const item of segments){
+  const plan=mode==="empty"?planRoom(segments,coverage,$("roomKind").value):null;
+  // Split upper lights from movable lamps even when no chandelier was classified.
+  if(plan){
+   for(const item of segments.slice()){
     if(labelOf(item)!=="lamp")continue;
-    const m=item.mask;
-    for(let i=0;i<m.width*Math.floor(m.height*.31);i++)m.data[i*m.channels]=0;
+    const m=item.mask,upper=m.data.slice(),cut=Math.ceil(m.height*.4)*m.width*m.channels;
+    upper.fill(0,cut);
+    segments.push({label:"light",mask:{width:m.width,height:m.height,channels:m.channels,data:upper}});
+    m.data.fill(0,0,cut);
     if(!m.data.some(v=>v>=128))areas.set(item,0);
    }
   }
@@ -1290,7 +1362,7 @@ async function detectFurniture(mask,automatic){
   });
   console.table(segments.map(o=>({label:o.label,score:o.score,coverage:coverage(o)})));$("diagnostics").textContent=segments.map(o=>o.label+" : confiance "+(o.score==null?"n/a":Math.round(o.score*100)+" %")+", surface "+Math.round(coverage(o)*100)+" %").join("\n");
   if(mode==="stage")throw Error("La sélection automatique est destinée à la suppression de meubles.");
-  if(plan&&selected.length)selected.push(...await sideViews(segments,segmenter,coverage,plan));
+  if(automatic&&plan&&selected.length)selected.push(...await sideViews(segments,segmenter,coverage,plan));
   if(!selected.length&&automatic)throw Error("LaMa n’a détecté aucun meuble à retirer. Essaie une autre photo.");
   if(!selected.length){$("targeted").checked=true;editMode();throw Error("Aucun masque de mobilier fiable. Résultats : "+segments.map(o=>o.label+" "+(o.score==null?"n/a":Math.round(o.score*100)+"%")+" / surface "+Math.round(coverage(o)*100)+"%").join("; "))}
   if(!automatic){$("targeted").checked=true;editMode()}
