@@ -78,7 +78,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #magicTrail i:before{content:"";display:block;width:100%;height:100%;background:#fffcef;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%)}
 @keyframes glint{0%{opacity:0;transform:translate(-50%,0) scale(.15)}22%{opacity:1}38%{transform:translate(calc(var(--dx)*.36),-3px) scale(1) rotate(25deg)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.1) rotate(85deg)}}
 @media(prefers-reduced-motion:reduce){#magicReplay,#view.revealing #magicTrail{display:none}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.15</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.16</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
 <option value="auto">Détection automatique</option>
 <option value="living">Chambre, séjour, bureau ou autre</option>
 <option value="kitchen">Cuisine</option>
@@ -620,7 +620,7 @@ if(local){
  // Generic local composites already contain the unscaled original pixels.
  // A second global registration can shift fixtures and restore removed objects.
  if(selection.roomInfo)direct=true;
- localTiming=" "+(selection.roomInfo||"")+(prior?"LaMa complet · surfaces du montage local conservées. ":selection.guided?"LaMa · surfaces guidées. ":"")+(reference?" Référence locale utilisée.":"")+" Détection "+((detected-started)/1000).toFixed(1)+" s, reconstruction "+((performance.now()-detected)/1000).toFixed(1)+" s (chargements inclus).";
+ localTiming=" "+(selection.roomInfo||"")+(selection.structure?selection.views+" vue(s) supplémentaire(s). "+(selection.twoPass?"Deux passes. ":"")+(selection.joints?"Joints prolongés. ":""):"")+(prior?"LaMa complet · surfaces du montage local conservées. ":selection.guided?"LaMa · surfaces guidées. ":"")+(reference?" Référence locale utilisée.":"")+" Détection "+((detected-started)/1000).toFixed(1)+" s, reconstruction "+((performance.now()-detected)/1000).toFixed(1)+" s (chargements inclus)."+(selection.review||"");
  outputURL=src;
  }
 }else{const f=new FormData();f.append('image',photo,'room.jpg');f.append('mode',$('mode').value);f.append('targeted',area||targeted?'yes':'no');f.append('engine',$('engine').value);
@@ -1128,12 +1128,144 @@ async function guidedFinish(prior,selection,crop){
  }finally{URL.revokeObjectURL(url)}
 }
 
+// Extrapolate only measured grout segments on exposed flooring. A second
+// direction is required so isolated shadows and wood grain do not form a grid.
+function tileLines(src,alpha,S,X,Y,W,H,floor){
+ if(!floor)return [];
+ const samples=[],lines=[];
+ const at=(x,y)=>4*((Y+y)*S+X+x);
+ const visible=(x,y)=>alpha[at(x,y)+3]<16&&floor.data[(Math.floor(y*floor.height/H)*floor.width+Math.floor(x*floor.width/W))*floor.channels]>=128;
+ for(let y=Math.floor(H*.46);y<H-3;y++)for(let x=3;x<W-3;x++){
+  if(!visible(x,y))continue;
+  const v=src[at(x,y)+1];
+  for(const [dx,dy] of [[2,0],[0,2]]){
+   if(!visible(x-dx,y-dy)||!visible(x+dx,y+dy))continue;
+   const a=src[at(x-dx,y-dy)+1],b=src[at(x+dx,y+dy)+1];
+   const depth=(a+b)*.5-v;
+   if(depth>=6&&depth<46&&Math.abs(a-b)<14){samples.push({x,y,depth});break}
+  }
+ }
+ if(samples.length<40||samples.length>W*H*.06)return [];
+ const bins=new Uint16Array(4*S);
+ for(let deg=0;deg<180;deg++){
+  const a=Math.cos(deg*Math.PI/180),b=Math.sin(deg*Math.PI/180);
+  bins.fill(0);
+  for(const p of samples)bins[2*S+Math.round(p.x*a+p.y*b)]++;
+  for(let k=0;k<bins.length;k++){
+   if(bins[k]<Math.max(20,W*.055))continue;
+   const rho=k-2*S;
+   let lo=Infinity,hi=-Infinity,depth=0;
+   for(const p of samples)if(Math.round(p.x*a+p.y*b)===rho){
+    const t=p.y*a-p.x*b;lo=Math.min(lo,t);hi=Math.max(hi,t);depth+=p.depth;
+   }
+   if(hi-lo<W*.07||bins[k]<(hi-lo)*.62)continue;
+   lines.push({a,b,rho,lo,hi,n:bins[k],strength:Math.min(16,depth/bins[k])});
+  }
+ }
+ const best=[];
+ for(const l of lines.sort((a,b)=>b.n-a.n)){
+  if(best.some(q=>Math.abs(l.a*q.b-l.b*q.a)<.08&&Math.abs(l.rho-q.rho*Math.sign(l.a*q.a+l.b*q.b))<W*.055))continue;
+  best.push(l);if(best.length===12)break;
+ }
+ return best.some(l=>Math.abs(l.a*best[0].b-l.b*best[0].a)>.32)?best:[];
+}
+function finishTiles(data,lines,floor,alpha,S,X,Y,W,H){
+ if(!lines.length||!floor)return 0;
+ let changes=0;
+ const boundary=new Int32Array(W).fill(H);
+ for(let x=0;x<W;x++){
+  for(let y=Math.floor(H*.42);y<H-4;y++){
+   const sample=t=>floor.data[(Math.floor(t*floor.height/H)*floor.width+Math.floor(x*floor.width/W))*floor.channels]>=128;
+   if(sample(y)&&sample(y+4)&&alpha[4*((Y+y)*S+X+x)+3]<16){boundary[x]=y;break}
+  }
+ }
+ // Require a visible floor strip close enough to support this extension.
+ const safe=boundary.slice();
+ for(let x=0;x<W;x++){
+  for(let dx=1;dx<W*.25;dx++){
+   const a=x>=dx?boundary[x-dx]:H,b=x+dx<W?boundary[x+dx]:H;
+   safe[x]=Math.min(safe[x],Math.min(a,b)+dx*.56);
+  }
+ }
+ for(let y=Math.round(H*.56);y<H;y++)for(let x=0;x<W;x++){
+  const i=4*((Y+y)*S+X+x);
+  if(y<safe[x]+5||alpha[i+3]<128)continue;
+  let shade=0;
+  for(const l of lines){
+   const t=y*l.a-x*l.b,dist=Math.max(l.lo-t,t-l.hi,0);
+   const blur=Math.abs(x*l.a+y*l.b-l.rho);
+   if(blur>1.3||dist>W*.28)continue;
+   shade=Math.max(shade,l.strength*(1-blur/1.3)*(1-dist/(W*.28)));
+  }
+  if(!shade)continue;
+  for(let j=i;j<i+3;j++)data[j]-=shade;
+  changes++;
+ }
+ return changes;
+}
+// Reuse the background prediction as context for the foreground. The
+// inference worker transfers its input buffer, so keep an independent copy.
+async function stagedLama(input,S,X,Y,W,H,selection){
+ if(!selection.structure)return predictLama(input);
+ const N=S*S,mask=3*N;
+ let split=0,min=W+1,front=0,back=0;
+ for(let y=Math.floor(H*.46);y<H*.74;y++){
+  let n=0;
+  for(let x=0;x<W;x++)n+=input[mask+(Y+y)*S+X+x];
+  if(n<min){min=n;split=y}
+ }
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  if(!input[mask+(Y+y)*S+X+x])continue;
+  if(y<split)back++;else front++;
+ }
+ if(front<W*H*.045||back<W*H*.018||min>W*.38)return predictLama(input);
+ const next=input.slice(),first=await predictLama(input);
+ const boundary=Y+split;
+ for(let i=0;i<boundary*S;i++){
+  if(!next[mask+i])continue;
+  next[mask+i]=0;
+  for(let k=i;k<3*N;k+=N)next[k]=first[k];
+ }
+ const second=await predictLama(next);
+ for(let y=boundary;y<S;y++){
+  const w=Math.min(1,(y-boundary+1)/7);
+  for(let x=0;x<S;x++)for(let i=y*S+x;i<3*N;i+=N)first[i]+=(second[i]-first[i])*w;
+ }
+ selection.twoPass=true;
+ return first;
+}
+function reviewRoom(selection,src,out,alpha,S,X,Y,W,H){
+ let same=0,edges=0,seams=0,border=0,area=0;
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+  const i=4*((y+Y)*S+x+X);
+  if(alpha[i+3]<128)continue;
+  area++;
+  for(const step of [4,4*S]){
+   const j=i+step;
+   const before=src[i+1]-src[j+1],after=out[i+1]-out[j+1];
+   if(alpha[j+3]<16){
+    border++;if(Math.abs(after)>48&&Math.abs(before)<18)seams++;
+   }else if(Math.abs(before)>32){
+    edges++;if(Math.abs(before-after)<9&&Math.abs(src[i+1]-out[i+1])<14)same++;
+   }
+  }
+ }
+ const warnings=[];
+ if(area>W*H*.36)warnings.push("grande surface reconstruite");
+ if(edges>45&&same>edges*.24)warnings.push("contours de mobilier possibles");
+ if(border>40&&seams>border*.09)warnings.push("raccords contrastés");
+ selection.review=warnings.length?" À vérifier : "+warnings.join(", ")+".":"";
+}
+
 async function runLama(selection,prior=null){const S=512,N=S*S,scale=Math.min(S/sourceBitmap.width,S/sourceBitmap.height),W=Math.max(1,Math.round(sourceBitmap.width*scale)),H=Math.max(1,Math.round(sourceBitmap.height*scale)),X=Math.floor((S-W)/2),Y=Math.floor((S-H)/2);const c=document.createElement("canvas");c.width=c.height=S;const p=c.getContext("2d");p.drawImage(sourceBitmap,X,Y,W,H);if(X){p.drawImage(c,X,Y,1,H,0,Y,X,H);p.drawImage(c,X+W-1,Y,1,H,X+W,Y,S-X-W,H)}if(Y){p.drawImage(c,0,Y,S,1,0,0,S,Y);p.drawImage(c,0,Y+H-1,S,1,0,Y+H,S,S-Y-H)}const mc=document.createElement("canvas");mc.width=mc.height=S;const m=mc.getContext("2d");m.drawImage(selection,X,Y,W,H);const rgba=p.getImageData(0,0,S,S).data,alpha=m.getImageData(0,0,S,S).data,input=new Float32Array(4*N);
+ const room=selection.structure;
+ const original=room?rgba.slice():null,holes=room?alpha.slice():null;
+ const lines=room?tileLines(rgba,alpha,S,X,Y,W,H,floorSelection):[];
  let guide=null;
  if($("mode").value==="empty"&&floorSelection){
   guide=surfaceGuide(selection,rgba,alpha,S,X,Y,W,H);
   selection.guided=!!guide;
-  guideFloor(rgba,alpha,S,X,Y,W,H);
+  guideFloor(rgba,alpha,S,X,Y,W,H,!!room);
   guideWall(selection,rgba,alpha,S,X,Y,W,H);
   if(guide)for(let i=0;i<N;i++){
    if(guide.weight[i]<200)continue;
@@ -1144,10 +1276,15 @@ async function runLama(selection,prior=null){const S=512,N=S*S,scale=Math.min(S/
  for(let i=0;i<N;i++){// Match the replicated edge pixels in the letterbox to their mask.
  const col=Math.max(X,Math.min(X+W-1,i%S));
  const row=Math.max(Y,Math.min(Y+H-1,Math.floor(i/S)));
- const hole=alpha[4*(row*S+col)+3]>16?1:0;input[3*N+i]=hole;for(let k=0;k<3;k++)input[k*N+i]=hole?0:rgba[4*(row*S+col)+k]/255}const pixels=await predictLama(input);
+ const hole=alpha[4*(row*S+col)+3]>16?1:0;input[3*N+i]=hole;for(let k=0;k<3;k++)input[k*N+i]=hole?0:rgba[4*(row*S+col)+k]/255}const pixels=await stagedLama(input,S,X,Y,W,H,selection);
  $("status").textContent="Finalisation de l’image…";
  const d=p.createImageData(S,S);for(let i=0;i<N;i++){for(let k=0;k<3;k++)d.data[4*i+k]=Math.max(0,Math.min(255,pixels[k*N+i]*255));d.data[4*i+3]=255}
  applySurfaceGuide(d.data,guide);
+ if(room){
+  const painted=finishTiles(d.data,lines,floorSelection,holes,S,X,Y,W,H);
+  reviewRoom(selection,original,d.data,holes,S,X,Y,W,H);
+  selection.joints=painted;
+ }
  p.putImageData(d,0,0);const crop=document.createElement("canvas");crop.width=W;crop.height=H;crop.getContext("2d").drawImage(c,X,Y,W,H,0,0,W,H);if(prior)return guidedFinish(prior,selection,crop);
  return composite(crop.toDataURL("image/png"),selection)}
 let segmenterPromise, floorSelection=null, samPromise=null, samCache=null, samClickMode=false;
@@ -1326,7 +1463,7 @@ function extendFurniture(union,segments,plan){
 
 // Seed the lower part of large holes from a continuous strip of visible
 // floor. Skip views with too little exposed flooring or a fragmented base.
-function guideFloor(rgba,alpha,S,X,Y,W,H){
+function guideFloor(rgba,alpha,S,X,Y,W,H,lighting=false){
  const f=floorSelection;
  if(!f||W<220||H<150)return;
  const at=(x,y)=>4*((y+Y)*S+x+X);
@@ -1360,12 +1497,14 @@ function guideFloor(rgba,alpha,S,X,Y,W,H){
    const sx=a+6+((x-a-6)%span+span)%span;
    const q=at(sx,y);
    const shade=1-Math.min(.17,Math.abs(x-sx)/W*.32);
+   const slope=lighting?(avg(b-10,b,1)-avg(a,a+10,1))/(b-a):0;
+   const light=Math.max(-20,Math.min(20,slope*(x-(x<a?a:b))));
    const edge=x<a?a+6:b-6;
    const weight=Math.min(1,Math.abs(edge-x)/45);
    for(let j=0;j<3;j++){
     const grain=rgba[q+j]-avg(Math.max(a,sx-12),Math.min(b,sx+12),j);
     const base=avg(edge-6,edge+6,j)*(1-weight)+avg(a,b,j)*weight;
-    rgba[i+j]=Math.min(255,Math.max(0,base*shade+grain));
+    rgba[i+j]=Math.min(255,Math.max(0,base*shade+grain+light));
    }
    alpha[i+3]=0;
   }
@@ -1446,7 +1585,7 @@ function protectFixtures(selection,segments,plan){
   g.globalCompositeOperation="source-over";
   for(const o of segments){
    const name=labelOf(o);
-   if(!plan.fixed.has(name)||name==="door"||name==="curtain")continue;
+   if(!plan.fixed.has(name)||selection.fluxMask&&(name==="door"||name==="curtain"))continue;
    const m=o.mask;
    if(m.width!==keep.width||m.height!==keep.height)continue;
    const hard=g.getImageData(0,0,keep.width,keep.height);
@@ -1459,10 +1598,11 @@ function protectFixtures(selection,segments,plan){
 }
 function subtractFixtures(ctx,selection){
  const keep=roomMasks.get(selection);
- if(!keep)return;
+ if(!keep&&!selection.shield)return;
  ctx.save();ctx.globalCompositeOperation="destination-out";
  ctx.imageSmoothingEnabled=false;
- ctx.drawImage(keep,0,0,ctx.canvas.width,ctx.canvas.height);
+ if(keep)ctx.drawImage(keep,0,0,ctx.canvas.width,ctx.canvas.height);
+ if(selection.shield)ctx.drawImage(selection.shield,0,0,ctx.canvas.width,ctx.canvas.height);
  ctx.restore();
 }
 
@@ -1521,6 +1661,118 @@ function guideWall(selection,rgba,alpha,S,X,Y,W,H){
 
 // Recheck small, uncertain detections near the sides at a larger scale.
 // Keep only components supported by a second view, away from its cut edge.
+// Look for a continuous lintel with two long side edges. Work at a
+// bounded resolution and retain only the upper part of the opening.
+function findOpenings(rgb,W,H){
+ const lum=(x,y)=>rgb[4*(y*W+x)+1];
+ const candidates=[];
+ for(let s=-10;s<=10;s++){
+  const slope=s/40;
+  for(let y0=-Math.ceil(W*.25);y0<H*.38+W*.25;y0++){
+   let start=-1,last=-1,hits=0;
+   const flush=()=>{
+    if(hits>=W*.13&&hits>(last-start)*.78&&last-start<W*.76)
+     candidates.push({start,last,hits,y0,slope});
+    start=last=-1;hits=0;
+   };
+   for(let x=0;x<W;x++){
+    const y=Math.round(y0+slope*x);
+    if(y<4||y>H*.38)continue;
+    if(lum(x,y-2)-lum(x,y+2)>22){
+     if(start<0)start=x;
+     hits++;last=x;
+    }else if(start>=0&&x-last>4)flush();
+   }
+   flush();
+  }
+ }
+ const openings=[];
+ for(const c of candidates.sort((a,b)=>b.hits-a.hits).slice(0,100)){
+  if(openings.some(o=>Math.abs(o.left.x-c.start)<W*.05))continue;
+  const jamb=(x,sign)=>{
+   let best={score:0};
+   const top=Math.round(c.y0+c.slope*x);
+   for(let dx=-5;dx<=5;dx++)for(let lean=-6;lean<=6;lean++){
+    let score=0;
+    for(let d=5;d<H*.31;d++){
+     const u=Math.round(x+dx+lean*d/40);
+     if(u<3||u>=W-3)break;
+     if(sign*(lum(u-3,top+d)-lum(u+3,top+d))>16)score++;
+    }
+    if(score>best.score)best={x:x+dx,y:top,lean:lean/40,score};
+   }
+   return best;
+  };
+  const left=jamb(c.start,1),right=jamb(c.last,-1);
+  if(Math.min(left.y,right.y)>H*.045&&Math.abs(left.lean-right.lean)<=.1&&Math.min(left.score,right.score)>H*.19)openings.push({left,right});
+ }
+ return openings;
+}
+async function livingViews(selection,segments,segmenter,selected){
+ const W=384,H=Math.round(W*selection.height/selection.width);
+ if(H<145||H>650)return;
+ const c=document.createElement("canvas");c.width=W;c.height=H;
+ const g=c.getContext("2d");g.drawImage(sourceBitmap,0,0,W,H);
+ const openings=findOpenings(g.getImageData(0,0,W,H).data,W,H);
+ const active=new Uint8Array(W*H),extra=active.slice(),guards=active.slice(),decor=active.slice();
+ const copy=(m,target,x0,y0,w,h,top=0)=>{
+  for(let y=top;y<h;y++)for(let x=0;x<w;x++){
+   const j=Math.floor(y*m.height/h)*m.width+Math.floor(x*m.width/w);
+   if(m.data[j*m.channels]>=128)target[(y0+y)*W+x+x0]=255;
+  }
+ };
+ for(const o of selected){
+  copy(o.mask,active,0,0,W,H);
+  if(/^(painting|picture|poster|mirror|television|tv|frame)$/.test(labelOf(o)))copy(o.mask,decor,0,0,W,H);
+ }
+ const foreground=H<=W*1.5||active.subarray(Math.floor(H*.78)*W).some(Boolean);
+ const views=[[0,0,.59,.79],[.41,0,.59,.79]];
+ if(foreground)views.push([0,.44,1,.56]);
+ let ok=0;
+ for(const [x,y,w,h] of views){
+  const x0=Math.round(x*W),y0=Math.round(y*H),cw=Math.min(W-x0,Math.round(w*W)),ch=Math.min(H-y0,Math.round(h*H));
+  const box=document.createElement("canvas");box.width=cw*2;box.height=ch*2;
+  box.getContext("2d").drawImage(sourceBitmap,x*selection.width,y*selection.height,w*selection.width,h*selection.height,0,0,box.width,box.height);
+  const url=URL.createObjectURL(await new Promise(r=>box.toBlob(r)));
+  try{
+   $("status").textContent=y?"Analyse du premier plan…":"Vérification des ouvertures et du mobilier…";
+   const detail=await segmenter(url,{});
+   ok++;
+   for(const o of detail){
+    const name=labelOf(o);
+    if(/^(door|screen door|doorway|archway|column|windowpane|window|curtain)$/.test(name)){
+     if(!y)copy(o.mask,guards,x0,y0,cw,ch);
+     continue;
+    }
+    if(!/^(sofa|couch|chair|armchair|table|dining table|coffee table|seat|cushion|ottoman|stool|television|tv|vase|plant|pot|basket|book|painting|picture|poster)$/.test(name))continue;
+    const candidate=new Uint8Array(W*H);
+    copy(o.mask,candidate,x0,y0,cw,ch,y?Math.round(.06*ch):0);
+    let count=0,overlap=0;
+    for(let i=0;i<candidate.length;i++)if(candidate[i]){count++;if(active[i])overlap++}
+    if(!count||count>cw*ch*.76||overlap<count*.12&&count>W*H*.022)continue;
+    for(let i=0;i<candidate.length;i++)if(candidate[i])extra[i]=255;
+   }
+  }catch(e){console.warn("Vue locale ignorée",e)}
+  finally{URL.revokeObjectURL(url)}
+ }
+ for(const {left,right} of openings){
+  const depth=Math.min(H*.47,(right.x-left.x)*1.58);
+  for(let y=Math.min(left.y,right.y);y<Math.max(left.y,right.y)+depth;y++){
+   const lo=Math.max(0,Math.floor(left.x+(y-left.y)*left.lean)-3);
+   const hi=Math.min(W,Math.ceil(right.x+(y-right.y)*right.lean)+3);
+   for(let x=lo;x<hi;x++){
+    const dy=y-left.y-(right.y-left.y)*(x-lo)/(hi-lo),i=y*W+x;
+    if(dy>=-2&&dy<=depth&&!decor[i]&&!(active[i]&&extra[i]&&dy>depth*.65))guards[i]=255;
+   }
+  }
+ }
+ const wrap=data=>({data,width:W,height:H,channels:1});
+ if(extra.some(Boolean))selected.push({label:"Mobilier complémentaire",mask:wrap(extra)});
+ selection.structure=wrap(guards);
+ selection.views=ok;
+ selection.openings=openings.length;
+}
+
 async function sideViews(segments,segmenter,coverage,plan){
  const W=sourceBitmap.width,H=sourceBitmap.height;
  if(plan.kind!=="living"||W*H>4000000||W/H<1.1||W/H>2.3)return [];
@@ -1616,7 +1868,9 @@ async function detectFurniture(mask,automatic){
   });
   console.table(segments.map(o=>({label:o.label,score:o.score,coverage:coverage(o)})));$("diagnostics").textContent=segments.map(o=>o.label+" : confiance "+(o.score==null?"n/a":Math.round(o.score*100)+" %")+", surface "+Math.round(coverage(o)*100)+" %").join("\n");
   if(mode==="stage")throw Error("La sélection automatique est destinée à la suppression de meubles.");
-  if(automatic&&plan&&selected.length)selected.push(...await sideViews(segments,segmenter,coverage,plan));
+  const living=automatic&&!mask.fluxMask&&plan?.kind==="living";
+  if(living)await livingViews(mask,segments,segmenter,selected);
+  if(!mask.structure&&automatic&&plan&&selected.length)selected.push(...await sideViews(segments,segmenter,coverage,plan));
   if(!selected.length&&automatic)throw Error("LaMa n’a détecté aucun meuble à retirer. Essaie une autre photo.");
   if(!selected.length){$("targeted").checked=true;editMode();throw Error("Aucun masque de mobilier fiable. Résultats : "+segments.map(o=>o.label+" "+(o.score==null?"n/a":Math.round(o.score*100)+"%")+" / surface "+Math.round(coverage(o)*100)+"%").join("; "))}
   if(!automatic){$("targeted").checked=true;editMode()}
@@ -1624,13 +1878,26 @@ async function detectFurniture(mask,automatic){
   const union=document.createElement("canvas");union.width=mask.width;union.height=mask.height;const u=union.getContext("2d");
   for(const item of selected){const m=item.mask;const c=document.createElement("canvas");c.width=m.width;c.height=m.height;const p=c.getContext("2d"),d=p.createImageData(m.width,m.height);for(let i=0;i<m.width*m.height;i++){d.data[i*4]=239;d.data[i*4+1]=66;d.data[i*4+2]=58;d.data[i*4+3]=m.data[i*m.channels]>=128?255:0}p.putImageData(d,0,0);u.drawImage(c,0,0,union.width,union.height)}
   let refined=0;if(!automatic&&$("samEnabled").checked){if(!automatic)ctx.drawImage(union,0,0);try{try{refined=await refineWithSam(union,selected,segments);refined+=await detectOwl(union,segments)}catch(e){$("diagnostics").textContent+="\nOWL-ViT : "+e.message+" — repli SegFormer/SAM.";samCache=null;samPromise=null;refined=await refineWithSam(union,selected,segments)}}catch(e){$("diagnostics").textContent+="\nSAM : "+e.message+" — SegFormer conservé."}ctx.clearRect(0,0,mask.width,mask.height)}
-  if(automatic&&mode==="empty"&&!mask.fluxMask)extendFurniture(union,segments,plan);
-  refineMask(union);const pixels=u.getImageData(0,0,union.width,union.height).data;let count=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=128)count++;if(automatic&&!count)throw Error("LaMa n’a trouvé aucune zone à reconstruire.");
+  if(automatic&&mode==="empty"&&!mask.fluxMask&&!mask.structure)extendFurniture(union,segments,plan);
+  if(!mask.structure)refineMask(union);
+  else{
+   const shield=document.createElement("canvas"),m=mask.structure;
+   shield.width=m.width;shield.height=m.height;
+   const p=shield.getContext("2d"),a=p.createImageData(m.width,m.height);
+   for(let i=0;i<m.data.length;i++)a.data[4*i+3]=m.data[i];
+   p.putImageData(a,0,0);mask.shield=shield;
+   subtractFixtures(u,mask);
+  }
+  const pixels=u.getImageData(0,0,union.width,union.height).data;let count=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=128)count++;if(automatic&&!count)throw Error("LaMa n’a trouvé aucune zone à reconstruire.");
   if(count/(union.width*union.height)>0.60){ctx.clearRect(0,0,mask.width,mask.height);throw Error(automatic?"La détection couvre trop de surface. Essaie une vue plus dégagée.":"Masque automatique trop étendu : sélection annulée pour protéger la pièce. Utilise le pinceau.")}const pad=Math.max(2,Math.round(Math.max(mask.width,mask.height)*(automatic ? .010 : refined ? .003 : .006)));
   for(const [x,y] of [[0,0],[-pad,0],[pad,0],[0,-pad],[0,pad],[-pad,-pad],[pad,-pad],[-pad,pad],[pad,pad]])ctx.drawImage(union,x,y);
   if(plan){
    if(plan.kind==="living")mask.wall=segments.find(o=>labelOf(o)==="wall")?.mask;
    protectFixtures(mask,segments,plan);
+   if(mask.shield){
+    subtractFixtures(ctx,mask);
+    if(!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>127))throw Error("Aucun meuble confirmé hors des ouvertures.");
+   }
 
    const name={bath:"Salle de bain / WC",kitchen:"Cuisine",living:"Pièce de vie"}[plan.kind];
    mask.roomInfo=name+" · "+selected.length+(selected.length===1?" catégorie sélectionnée. ":" catégories sélectionnées. ");
