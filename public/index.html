@@ -67,7 +67,18 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.14</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
+#magicReplay{display:inline-flex;align-items:center;gap:6px;margin:4px 10px 4px 0;padding:6px 11px;width:auto;font-size:13px;border:1px solid #eacf9c66;border-radius:20px;background:#142639;color:var(--sand);vertical-align:middle}
+#magicReplay:hover{background:#243951}
+#magicTrail{position:absolute;inset:0;pointer-events:none;display:none}
+#view.revealing #magicTrail{display:block;will-change:transform}
+#view.revealing #divider{visibility:hidden}
+#magicTrail:before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:#fffbea;box-shadow:0 0 5px white,0 0 15px 4px #ffcf78bb,0 0 38px 7px #ffe4a763}
+#magicTrail:after{content:"";position:absolute;inset:0 auto 0 0;width:12%;background:linear-gradient(90deg,#ffdfa34d,transparent)}
+#magicTrail i{position:absolute;left:0;top:var(--y);height:var(--size);width:var(--size);opacity:0;animation:glint var(--life) ease-out var(--delay) infinite;filter:drop-shadow(0 0 4px #ffc65e)}
+#magicTrail i:before{content:"";display:block;width:100%;height:100%;background:#fffcef;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%)}
+@keyframes glint{0%{opacity:0;transform:translate(-50%,0) scale(.15)}22%{opacity:1}38%{transform:translate(calc(var(--dx)*.36),-3px) scale(1) rotate(25deg)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.1) rotate(85deg)}}
+@media(prefers-reduced-motion:reduce){#magicReplay,#view.revealing #magicTrail{display:none}}
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.15</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
 <option value="auto">Détection automatique</option>
 <option value="living">Chambre, séjour, bureau ou autre</option>
 <option value="kitchen">Cuisine</option>
@@ -82,7 +93,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 <path d="M110 114V57h78v57zM115 114V62h68v52m-34-52v52M115 80h68M106 114h86M36 139V43l33 12v68M40 137V50l25 9v66m-9-33 6-1"/>
 <path opacity=".44" d="M54 163l49-35m-13 35 29-35m-3 35 18-35m15 35v-35m34 35-18-35m46 35-30-35m64 35-49-35M72 136h156M50 147h200"/>
 <path d="M232 119V74a15 15 0 0 1 30 0v59zM247 106V73m0 15-6-5m6-4 5-6"/>
-</svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo originale" hidden><img id="after" alt="Simulation IA" hidden><canvas id="mask" hidden></canvas><div id="divider" aria-hidden="true" hidden><span class="tag" id="leftTag">Avant</span><span class="tag" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo originale" aria-describedby="compareHelp" hidden></div><small id="compareHelp">Fais glisser la séparation ou utilise les flèches du clavier.</small><div id="correction" hidden><label id="fidelityLabel"><input id="fidelity" type="checkbox" checked style="width:auto"> Ajuster le rendu à la photo d’origine</label><small id="correctionInfo"></small>
+</svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo originale" hidden><img id="after" alt="Simulation IA" hidden><canvas id="mask" hidden></canvas><div id="magicTrail" aria-hidden="true"></div><div id="divider" aria-hidden="true" hidden><span class="tag" id="leftTag">Avant</span><span class="tag" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo originale" aria-describedby="compareHelp" hidden></div><small id="compareHelp"><button id="magicReplay" type="button"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 14 8l2 2L5 21zM11 11l2 2M7 2v6M4 5h6M19 13v6M16 16h6M19 2v4M17 4h4"/></svg>Rejouer l’effet</button>Fais glisser la séparation ou utilise les flèches du clavier.</small><div id="correction" hidden><label id="fidelityLabel"><input id="fidelity" type="checkbox" checked style="width:auto"> Ajuster le rendu à la photo d’origine</label><small id="correctionInfo"></small>
 <div id="printBox" hidden>
 <label for="printFile" style="margin-top:0">Papier peint original · New York</label>
 <small>La fresque est intégrée. Tu peux choisir un autre exemplaire du motif New York sans relancer le calcul.</small>
@@ -146,6 +157,7 @@ function resetCorrection(){
 }
 $("fidelity").onchange=()=>{
  if(!fixedRoom)return;
+ if(!slider.hidden)setSplit(0);
  $("download").href=$("after").src=(!rawRoom||$("fidelity").checked)?fixedRoom:rawRoom;
 };
 // Only for the already recognised source photograph. Sample clean wood
@@ -424,8 +436,63 @@ async function renderBedroom(canvas,local,src){
   $("correction").hidden=false;
   return direct||$("fidelity").checked?fixedRoom:rawRoom;
 }
-function clearResult(){$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}}function editMode(){clearResult();mask.hidden=!$("targeted").checked||!photo;$("maskTools").hidden=!$("targeted").checked} $("targeted").onchange=()=>{finishSam();editMode()};$("clear").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height)};$("paint").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{drawing=false;previous=null};const view=$("view"),slider=$("range");
+function clearResult(){stopMagic();$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}}function editMode(){clearResult();mask.hidden=!$("targeted").checked||!photo;$("maskTools").hidden=!$("targeted").checked} $("targeted").onchange=()=>{finishSam();editMode()};$("clear").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height)};$("paint").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{drawing=false;previous=null};const view=$("view"),slider=$("range");
 let drag=null;
+const motion=matchMedia("(prefers-reduced-motion: reduce)");
+let magicFrame=0,magicRevision=0,magicObserver=null;
+function stopMagic(){
+ magicRevision++;
+ cancelAnimationFrame(magicFrame);
+ magicObserver?.disconnect();magicObserver=null;
+ view.classList.remove("revealing");
+ $("magicTrail").replaceChildren();
+}
+function revealResult(auto=false){
+ stopMagic();
+ if(slider.hidden)return;
+ if(motion.matches){setSplit(auto?50:0);return}
+ const revision=magicRevision,trail=$("magicTrail");
+ slider.value=100;renderSplit();
+ const start=()=>{
+  if(revision!==magicRevision||slider.hidden)return;
+  magicObserver?.disconnect();magicObserver=null;
+  const count=Math.max(14,Math.min(42,Math.round(view.clientHeight/14)));
+  for(let i=0;i<count;i++){
+   const star=document.createElement("i");
+   const rand=(a,b)=>a+Math.random()*(b-a);
+   star.style.cssText="--y:"+((i+.5)*100/count)+"%;--size:"+rand(5,17)+"px;--life:"+rand(450,900)+"ms;--delay:"+rand(-850,0)+"ms;--dx:"+rand(22,95)+"px;--dy:"+rand(-28,18)+"px";
+   trail.append(star);
+  }
+  trail.style.transform="translateX(100%)";
+  view.classList.add("revealing");
+  let begin;
+  function sweep(now){
+   if(revision!==magicRevision)return;
+   begin??=now;
+   const t=Math.min(1,(now-begin)/1750);
+   if(t>=1){setSplit(0);return}
+   const value=50*(1+Math.cos(Math.PI*t));
+   slider.value=value;
+   view.style.setProperty("--split",value+"%");
+   $("after").style.clipPath="inset(0 0 0 "+value+"%)";
+   trail.style.transform="translateX("+value+"%)";
+   magicFrame=requestAnimationFrame(sweep);
+  }
+  magicFrame=requestAnimationFrame(sweep);
+ };
+ const ready=()=>{
+  if(revision!==magicRevision)return;
+  if(!auto||typeof IntersectionObserver==="undefined"){start();return}
+  magicObserver=new IntersectionObserver(entries=>{
+   if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=.15))start();
+  },{threshold:.15});
+  magicObserver.observe(view);
+ };
+ $("after").decode().then(ready,()=>{if(revision===magicRevision)setSplit(0)});
+}
+$("magicReplay").onclick=()=>revealResult();
+motion.addEventListener?.("change",()=>{if(!slider.hidden)setSplit(50)});
+
 function renderSplit(){
  const value=Number(slider.value),width=view.clientWidth;
  $("divider").hidden=value===0||value===100;
@@ -439,13 +506,14 @@ function renderSplit(){
  slider.setAttribute("aria-valuetext",value===0?"Après":value===100?"Avant":Math.round(value)+" % avant, "+Math.round(100-value)+" % après");
 }
 function setSplit(value){
+ stopMagic();
  slider.value=Math.max(0,Math.min(100,value));
  renderSplit();
 }
-slider.oninput=renderSplit;
+slider.oninput=()=>{stopMagic();renderSplit()};
 $("showBefore").onclick=()=>setSplit(100);
 $("showSplit").onclick=()=>setSplit(50);
-$("showAfter").onclick=()=>setSplit(0);
+$("showAfter").onclick=()=>revealResult();
 function moveCompare(e){
  if(drag!==e.pointerId||!view.classList.contains("compare"))return;
  const box=view.getBoundingClientRect();
@@ -568,7 +636,7 @@ if(area){src=await maskedFlux(src,area,targeted)}
 else if(!direct&&!targeted&&$("mode").value==="empty"){
  try{src=await correctRoom(src,local&&!$("reference").files.length)}catch(error){console.warn("Correction indisponible",error)}
 }
-if(targeted&&!area){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;setSplit(50);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("roomKind").disabled=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
+if(targeted&&!area){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;revealResult(true);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("roomKind").disabled=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
 function matchesGrid(signature){
  const c=document.createElement("canvas");c.width=120;c.height=80;
  const g=c.getContext("2d");g.imageSmoothingQuality="high";
