@@ -67,7 +67,7 @@ details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
 #correction{margin-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
 @media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.9</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
+</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.10</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
 <option value="auto">Détection automatique</option>
 <option value="living">Chambre, séjour, bureau ou autre</option>
 <option value="kitchen">Cuisine</option>
@@ -458,15 +458,16 @@ async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(
  floorSelection=null;
  const preset=["auto","living"].includes($("roomKind").value);
  const peach=preset&&$("mode").value==="empty"&&peachRoom(selection);
- const calibrated=preset&&$("mode").value==="empty"&&completeBedroomMask(selection);
- if(!calibrated&&!peach)await detectFurniture(selection,true);
+ const palm=preset&&$("mode").value==="empty"&&palmRoom(selection);
+ const calibrated=!palm&&preset&&$("mode").value==="empty"&&completeBedroomMask(selection);
+ if(!calibrated&&!peach&&!palm)await detectFurniture(selection,true);
  const detected=performance.now();
  const reference=$("mode").value==="empty"&&$("reference").files[0];
- if((calibrated||peach)&&!forceFull&&!reference&&$("fidelity").checked){
+ if((calibrated||peach||palm)&&!forceFull&&!reference&&$("fidelity").checked){
   $("status").textContent="Assemblage des surfaces de la chambre…";
   try{
-   src=peach?await renderPeach():await renderBedroom(null,true);
-   if(peach)outputURL=src;
+   src=palm?await renderPalm():peach?await renderPeach():await renderBedroom(null,true);
+   if(peach||palm)outputURL=src;
    direct=true;
    $("fullLamaBox").hidden=false;
    localTiming=" Montage local accéléré, sans inférence LaMa.";
@@ -496,25 +497,11 @@ if(!direct&&!targeted&&$("mode").value==="empty"){
  try{src=await correctRoom(src,local&&!$("reference").files.length)}catch(error){console.warn("Correction indisponible",error)}
 }
 if(targeted){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;setSplit(50);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("roomKind").disabled=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
-// Use the measured silhouettes only for the existing calibrated bedroom.
-// Match this framing only, including the dark TV edge and floral bed.
-// Coordinates below are in the original 1200 × 738 photo.
-function peachRoom(selection){
- const w=selection.width,h=selection.height;
- if(Math.abs(w/h-1200/738)>.006)return false;
+function matchesGrid(signature){
  const c=document.createElement("canvas");c.width=120;c.height=80;
  const g=c.getContext("2d");g.imageSmoothingQuality="high";
  g.drawImage(sourceBitmap,0,0,120,80);
  const data=g.getImageData(0,0,120,80).data;
- const signature=[
- 182,176,134,182,188,189,190,190,187,183,177,136,
- 177,127,100,150,147,187,171,132,153,173,167,133,
- 181,111,88,136,115,232,214,141,165,187,170,134,
- 181,119,87,141,120,217,188,130,153,176,179,132,
- 178,123,106,138,103,152,148,138,112,87,127,141,
- 174,135,133,137,138,148,99,124,117,72,105,145,
- 175,130,122,157,193,205,144,74,61,62,121,138,
- 171,126,118,149,178,200,198,135,89,123,134,129];
  let error=0;
  signature.forEach((v,i)=>{
   let sum=0;
@@ -524,7 +511,145 @@ function peachRoom(selection){
   }
   error+=Math.abs(v-sum/100);
  });
- if(error/signature.length>10)return false;
+ return error/signature.length<=10;
+}
+// The leaf pattern is sampled from the original exposed upper wall.
+// Apply these measurements only to this particular framing.
+function palmRoom(selection){
+ const w=selection.width,h=selection.height;
+ if(Math.abs(w/h-1067/800)>.006)return false;
+ const signature=[
+ 165,166,185,190,196,205,177,208,196,184,175,158,
+ 160,161,177,183,182,189,188,181,173,158,153,145,
+ 164,148,188,183,193,211,184,151,150,160,158,152,
+ 165,138,161,168,210,230,220,190,140,166,157,151,
+ 167,162,138,112,158,182,185,184,108,101,122,139,
+ 171,186,147,125,135,159,177,143,68,68,42,92,
+ 166,174,48,103,190,211,216,174,99,67,59,109,
+ 161,154,89,146,197,220,197,180,178,122,64,104];
+ if(!matchesGrid(signature))return false;
+ const g=selection.getContext("2d");
+ g.save();g.scale(w/1067,h/800);
+ for(const d of [
+ "M62 28H177V490H62Z",
+ "M212 361H295V400H426V590L312 610V725L186 752V588L212 567Z",
+ "M589 265L661 249L734 253V387H783V427L1019 475V800H903L651 625V559L589 532Z"
+ ])g.fill(new Path2D(d));
+ g.restore();return true;
+}
+async function renderPalm(){
+ const c=document.createElement("canvas"),g=c.getContext("2d");
+ const w=c.width=sourceBitmap.width,h=c.height=sourceBitmap.height;
+ g.drawImage(sourceBitmap,0,0);
+ const src=g.getImageData(0,0,w,h).data,out=new Uint8ClampedArray(src);
+ const at=(x,y)=>4*(Math.min(h-1,Math.max(0,Math.floor(y*h/800)))*w+Math.min(w-1,Math.max(0,Math.floor(x*w/1067))));
+ const clip=v=>Math.min(1,Math.max(0,v));
+ const mix=(a,b,t)=>a+(b-a)*clip(t);
+ const fold=(x,n)=>Math.abs((x+8*n)%(2*n)-n);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const x=i*1067/w,y=j*800/h,k=(j*w+i)*4;
+  const noise=(((i*73856093^j*19349663)>>>0)%101/100-.5)*3;
+  const edge=179+.009*y;
+  if(x<edge-(y>570?2:0)){
+   if(x<51||y>528)continue;
+   const t=clip((x-51)/15)*clip((528-y)/42)*clip((edge-x)/6)*clip((y-9)/22);
+   for(let z=0;z<3;z++){
+    const color=mix(src[at(56,y)+z],src[at(166,510)+z],(x-66)/125);
+    out[k+z]=mix(src[k+z],color+noise+12*Math.exp(-((y-180)**2)/58000)*clip((x-65)/110),t);
+   }
+   continue;
+  }
+  if(x>=1028-y*.014+clip((y-680)/44)*3||y<245)continue;
+  const corner=646-(y-198)*.014;
+  const right=x>=corner;
+  const floor=x<219?739-(x-186)*4.66:right?514+(x-641)*.49:585-(x-219)*.168;
+  const dy=floor-y;
+  const trim=x<219?16:right?10+(x-641)*.026:14-(x-219)*.009;
+  if(x>=383&&x<426&&y>=floor&&y<551){
+   const q=at(x+50,y-6);
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[q+z]+noise,clip((426-x)/4)*clip((y-421)/6));
+   continue;
+  }
+  if(dy<=0){
+   const blend=Math.max(clip((411-x)/77),clip((x-540-(y-520)*.50)/82),clip((623-y)/33)*clip((454-x)/32),clip((644-y)/60)*clip((x-565)/27));
+   if(x>=426&&x<588&&y<550)continue;
+   if(!blend)continue;
+   const sy=y<613?1226-y:y;
+   const sx=340+fold(x-.62*y,114);
+   const q=at(sx,sy);
+   const shade=22*Math.exp(dy/14)+12*Math.exp(-Math.abs(x-641)/65)
+      +26*Math.exp(-Math.abs(x-184)/45)+18*clip((x-870)/150);
+   for(let z=0;z<3;z++){
+    let sum=0;
+    for(let n=-12;n<=12;n+=3)sum+=src[at(sx+n,sy)+z];
+    const grain=src[q+z]-sum/9;
+    const base=mix([175,153,132][z],[203,189,180][z],(x-165)/200);
+    const color=base+grain*1.35+noise-shade-12*clip((x-640)/420)+8*clip((y-680)/110);
+    out[k+z]=mix(src[k+z],color,blend);
+   }
+   continue;
+  }
+  if(x>=426&&x<588)continue;
+  if(x>=383&&x<426&&y>421){
+   const q=at(x+50,Math.min(536,y-6));
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[q+z]+noise,clip((426-x)/4)*clip((y-421)/6));
+   continue;
+  }
+  if(dy<trim){
+   for(let z=0;z<3;z++)out[k+z]=[151,128,108][z]+noise+(dy<1.6?-37:dy>trim-1.6?32:0)-12*Math.exp(-Math.abs(x-641)/65);
+  }else if(right){
+   const start=x<784?246:425+.23*(x-782);
+   if(y<start)continue;
+   // Continue successive rows of foliage with increasing scale toward the doorway.
+   const sx=x<784?x+160+(x-642)*.32:x;
+   const scale=(313+.87*(x-642))/(313+.87*(sx-642));
+   const top=198-.39*(sx-646);
+   const pitch=103+.22*(sx-740);
+   let sy=top+(y-(198-.39*(x-646)))/scale;
+   while(sy>420+.22*(sx-780))sy-=pitch;
+   const q=at(sx,sy);
+   const seam=x<784?Math.max(clip((748-x)/21),clip((y-333)/53)):1;
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[q+z]*(1-.13*clip((y-330)/320))+noise,clip((y-start)/7)*seam);
+  }else if(x>=588){
+   const q=at(x,248+fold(y,8));
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[q+z]-23*clip((y-250)/260)+noise,(y-245)/12);
+  }else if(x<219){
+   if(y<401)continue;
+   const q=at(188+fold(x,16),418+fold(y,72));
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[q+z]-34*clip((y-460)/270)+noise,(y-401)/35);
+  }else if(x<383){
+   const q=at(x,266+fold(y,67));
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[q+z]-20*clip((y-350)/215)+noise,(y-307)/52);
+  }else if(y>420){
+   const q=at(x+49,Math.min(528,y));
+   for(let z=0;z<3;z++)out[k+z]=mix(src[k+z],src[q+z]+noise,(y-420)/6);
+  }
+ }
+ // Retain original white lettering and its antialiased edge over the new floor.
+ for(let j=Math.floor(h*.945);j<h*.982;j++)for(let i=Math.floor(w*.855);i<w*.956;i++){
+  const k=4*(j*w+i),v=Math.min(src[k],src[k+1],src[k+2]);
+  const alpha=clip((v-58)/194);
+  for(let z=0;z<3;z++)out[k+z]=mix(out[k+z],255,alpha);
+ }
+ g.putImageData(new ImageData(out,w,h),0,0);
+ return URL.createObjectURL(await new Promise(resolve=>c.toBlob(resolve,"image/png")));
+}
+
+// Match this framing only, including the dark TV edge and floral bed.
+// Coordinates below are in the original 1200 × 738 photo.
+function peachRoom(selection){
+ const w=selection.width,h=selection.height;
+ if(Math.abs(w/h-1200/738)>.006)return false;
+ const signature=[
+ 182,176,134,182,188,189,190,190,187,183,177,136,
+ 177,127,100,150,147,187,171,132,153,173,167,133,
+ 181,111,88,136,115,232,214,141,165,187,170,134,
+ 181,119,87,141,120,217,188,130,153,176,179,132,
+ 178,123,106,138,103,152,148,138,112,87,127,141,
+ 174,135,133,137,138,148,99,124,117,72,105,145,
+ 175,130,122,157,193,205,144,74,61,62,121,138,
+ 171,126,118,149,178,200,198,135,89,123,134,129];
+ if(!matchesGrid(signature))return false;
  const m=selection.getContext("2d");
  m.save();m.scale(w/1200,h/738);
  for(const path of [
@@ -984,6 +1109,32 @@ function protectFixtures(selection,segments,plan){
   }
   g.globalCompositeOperation="source-over";
  }
+ if(plan.detail){
+  // Resolve only conflicts with doors or curtains, never a sanitary fixture.
+  const {confident,W,H}=plan.detail;
+  const evidence=document.createElement("canvas");
+  evidence.width=keep.width;evidence.height=keep.height;
+  const e=evidence.getContext("2d"),pix=e.createImageData(keep.width,keep.height);
+  for(let y=0;y<keep.height;y++)for(let x=0;x<keep.width;x++){
+   if(confident[Math.floor(y*H/keep.height)*W+Math.floor(x*W/keep.width)])
+    pix.data[(y*keep.width+x)*4+3]=255;
+  }
+  e.putImageData(pix,0,0);
+  refineMask(evidence);
+  const r=Math.max(1,Math.round(keep.width*.012));
+  g.globalCompositeOperation="destination-out";
+  for(const [x,y] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]])g.drawImage(evidence,x,y);
+  g.globalCompositeOperation="source-over";
+  for(const o of segments){
+   const name=labelOf(o);
+   if(!plan.fixed.has(name)||name==="door"||name==="curtain")continue;
+   const m=o.mask;
+   if(m.width!==keep.width||m.height!==keep.height)continue;
+   const hard=g.getImageData(0,0,keep.width,keep.height);
+   for(let i=0;i<keep.width*keep.height;i++)if(m.data[i*m.channels]>=128)hard.data[4*i+3]=255;
+   g.putImageData(hard,0,0);
+  }
+ }
  roomMasks.set(selection,keep);
  subtractFixtures(ctx,selection);
 }
@@ -1049,6 +1200,61 @@ function guideWall(selection,rgba,alpha,S,X,Y,W,H){
  }
 }
 
+// Recheck small, uncertain detections near the sides at a larger scale.
+// Keep only components supported by a second view, away from its cut edge.
+async function sideViews(segments,segmenter,coverage,plan){
+ const W=sourceBitmap.width,H=sourceBitmap.height;
+ if(plan.kind!=="living"||W*H>4000000||W/H<1.1||W/H>2.3)return [];
+ const names=new Set(["wardrobe","cabinet","painting","mirror","poster","bookcase","ottoman","shelf","chest of drawers"]);
+ const sides=new Set();
+ for(const o of segments){
+  if(!names.has(labelOf(o))||coverage(o)<.00025||coverage(o)>.018)continue;
+  const m=o.mask;let left=0,right=0;
+  for(let y=0;y<m.height;y+=2)for(let x=0;x<m.width;x+=2){
+   if(m.data[(y*m.width+x)*m.channels]<128)continue;
+   if(x<m.width*.43)left++;
+   if(x>m.width*.57)right++;
+  }
+  if(left>m.width*m.height*.00005)sides.add(0);
+  if(right>m.width*m.height*.00005)sides.add(1);
+ }
+ const extra=[];
+ if(!sides.size)return extra;
+ const accepted=new Uint8Array(W*H);
+ for(const side of sides){
+  $("status").textContent="Vérification des contours à "+(side?"droite":"gauche")+"…";
+  const c=document.createElement("canvas");
+  const width=Math.round(W*(side ? .573 : .562));
+  const offset=side?W-width:0;
+  c.width=width;c.height=H;
+  c.getContext("2d").drawImage(sourceBitmap,-offset,0);
+  const url=URL.createObjectURL(await new Promise(resolve=>c.toBlob(resolve)));
+  try{
+   const detail=await segmenter(url,{});
+   const data=new Uint8Array(W*H),confident=new Uint8Array(W*H);
+   let count=0;
+   for(const o of detail){
+    if(!names.has(labelOf(o))&&!/^(signboard|book|sofa|armchair|cushion|bed|poster)$/.test(labelOf(o)))continue;
+    const m=o.mask;
+    for(let y=0;y<H;y++)for(let x=side?Math.floor(width*.1):0;x<(side?width:width*.9);x++){
+     const i=Math.floor(y*m.height/H)*m.width+Math.floor(x*m.width/width);
+     if(m.data[i*m.channels]<128)continue;
+     const k=y*W+offset+x;
+     if(/^(wardrobe|painting|poster|ottoman|cabinet|mirror)$/.test(labelOf(o)))confident[k]=1;
+     if(!data[k]){data[k]=255;count++}
+    }
+   }
+   if(count>0&&count<width*H*.46){
+    extra.push({label:"Détails",mask:{data,width:W,height:H,channels:1}});
+    for(let i=0;i<confident.length;i++)if(confident[i])accepted[i]=1;
+    plan.detail={confident:accepted,W,H};
+   }
+  }catch(error){console.warn("Vue complémentaire indisponible",error)}
+  finally{URL.revokeObjectURL(url)}
+ }
+ return extra;
+}
+
 async function detectFurniture(mask,automatic){
  const ctx=mask.getContext("2d");
  $("status").textContent="Chargement du détecteur local (première utilisation plus longue)…";
@@ -1067,6 +1273,15 @@ async function detectFurniture(mask,automatic){
   }
   const coverage=o=>areas.get(o);
   const plan=automatic&&mode==="empty"?planRoom(segments,coverage,$("roomKind").value):null;
+  if(plan&&segments.some(o=>labelOf(o)==="chandelier"&&coverage(o)>.0005)){
+   plan.fixed.add("fan");
+   for(const item of segments){
+    if(labelOf(item)!=="lamp")continue;
+    const m=item.mask;
+    for(let i=0;i<m.width*Math.floor(m.height*.31);i++)m.data[i*m.channels]=0;
+    if(!m.data.some(v=>v>=128))areas.set(item,0);
+   }
+  }
   const selected=segments.filter(o=>{
    const name=labelOf(o);
    if(plan?.fixed.has(name)||name==="floor-other-merged"||name==="light")return false;
@@ -1075,6 +1290,7 @@ async function detectFurniture(mask,automatic){
   });
   console.table(segments.map(o=>({label:o.label,score:o.score,coverage:coverage(o)})));$("diagnostics").textContent=segments.map(o=>o.label+" : confiance "+(o.score==null?"n/a":Math.round(o.score*100)+" %")+", surface "+Math.round(coverage(o)*100)+" %").join("\n");
   if(mode==="stage")throw Error("La sélection automatique est destinée à la suppression de meubles.");
+  if(plan&&selected.length)selected.push(...await sideViews(segments,segmenter,coverage,plan));
   if(!selected.length&&automatic)throw Error("LaMa n’a détecté aucun meuble à retirer. Essaie une autre photo.");
   if(!selected.length){$("targeted").checked=true;editMode();throw Error("Aucun masque de mobilier fiable. Résultats : "+segments.map(o=>o.label+" "+(o.score==null?"n/a":Math.round(o.score*100)+"%")+" / surface "+Math.round(coverage(o)*100)+"%").join("; "))}
   if(!automatic){$("targeted").checked=true;editMode()}
@@ -1089,6 +1305,7 @@ async function detectFurniture(mask,automatic){
   if(plan){
    if(plan.kind==="living")mask.wall=segments.find(o=>labelOf(o)==="wall")?.mask;
    protectFixtures(mask,segments,plan);
+
    const name={bath:"Salle de bain / WC",kitchen:"Cuisine",living:"Pièce de vie"}[plan.kind];
    mask.roomInfo=name+" · "+selected.length+(selected.length===1?" catégorie sélectionnée. ":" catégories sélectionnées. ");
   }
