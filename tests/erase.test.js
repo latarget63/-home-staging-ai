@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const names="splitObjects,cropAround,modelInput,maskDistance,blendAlpha,colorField,blendPatch";
-const {splitObjects,cropAround,modelInput,maskDistance,blendAlpha,colorField,blendPatch}=
+const names="splitObjects,cropAround,modelInput,maskDistance,blendAlpha,colorField,blendPatch,stillThere,fillHole";
+const {splitObjects,cropAround,modelInput,maskDistance,blendAlpha,colorField,blendPatch,stillThere,fillHole}=
  new Function(readFileSync(new URL("../public/erase.js",import.meta.url),"utf8")+";return {"+names+"}")();
 
 function selection(W,H,rects){
@@ -19,10 +19,10 @@ test("objets séparés, du plus grand au plus petit",()=>{
  assert(objects[0].x0<=400&&objects[0].x1>=800&&objects[0].y0<=200&&objects[0].y1>=500);
 });
 test("deux catégories qui se touchent sont séparées et tous les pixels attribués",()=>{
- const W=600,H=400,mask=selection(W,H,[[95,95,405,305]]);
- const {objects,at}=splitObjects(mask,W,H,[part(W,H,[100,100,250,300]),part(W,H,[250,100,400,300])]);
+ const W=600,H=400,mask=selection(W,H,[[95,95,405,305],[250,295,290,390]]);
+ const {objects,at}=splitObjects(mask,W,H,[part(W,H,[100,100,400,300]),part(W,H,[250,300,290,390])]);
  assert.equal(objects.length,2);
- assert.notEqual(at(120,200),at(380,200));
+ assert.notEqual(at(120,200),at(275,370));
  for(let y=95;y<305;y++)for(let x=95;x<405;x++)assert(at(x,y)>0);
 });
 test("les miettes proches sont regroupées et le nombre est plafonné",()=>{
@@ -84,4 +84,36 @@ test("couleur : les contenus différents sur le pourtour sont ignorés",()=>{
  assert(f.mismatch>0);assert(Math.abs(f.offset(120,120,0)-10)<1);
  skip.fill(1);
  assert.equal(colorField(a,b,d,w,h,2,20,skip).offset(120,120,0),0);
+});
+
+test("un élément posé sur un meuble est retiré avec lui",()=>{
+ const W=600,H=400,bed=[100,150,400,350],pillow=[150,140,250,200],lamp=[450,100,500,200];
+ const mask=selection(W,H,[bed,pillow,lamp]);
+ const {objects,at}=splitObjects(mask,W,H,[part(W,H,pillow),part(W,H,bed),part(W,H,lamp)]);
+ assert.equal(objects.length,2);
+ assert.equal(at(200,145),at(300,300));assert.notEqual(at(470,150),at(300,300));
+});
+test("objet resté en place : reconnu même décalé, pas confondu avec un retrait",()=>{
+ const w=240,h=160,mask=new Uint8Array(w*h),a=new Uint8ClampedArray(4*w*h),moved=a.slice(),empty=a.slice();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=4*(y*w+x),draw=(d,dx)=>{const v=((Math.floor((x+dx)/30)+Math.floor(y/30))%2)?60:190;d[i]=v;d[i+1]=v*.8;d[i+2]=v*.6};
+  if(x>20&&x<220&&y>20&&y<140)mask[y*w+x]=1;
+  draw(a,0);draw(moved,3);empty[i]=170+x*.1;empty[i+1]=150;empty[i+2]=130;
+ }
+ assert.equal(stillThere(a,moved,mask,w,h),true);
+ assert.equal(stillThere(a,empty,mask,w,h),false);
+ assert.equal(stillThere(empty,empty,mask,w,h),false);
+});
+test("remplissage : l’objet disparaît, le reste est intact",()=>{
+ const w=100,h=80,a=new Uint8ClampedArray(4*w*h).fill(200),alpha=new Float32Array(w*h);
+ for(let y=30;y<h;y++)for(let x=0;x<50;x++){alpha[y*w+x]=1;a[4*(y*w+x)]=0}
+ const out=fillHole(a,alpha,w,h);
+ for(let i=0;i<out.length;i++)assert.equal(out[i],200);
+});
+
+test("deux fragments partageant un long bord forment un seul meuble",()=>{
+ const W=600,H=400,a=[100,50,180,350],b=[180,50,260,350];
+ assert.equal(splitObjects(selection(W,H,[a,b]),W,H,[part(W,H,a),part(W,H,b)]).objects.length,1);
+ const tall=[260,20,330,350],low=[330,200,500,350];
+ assert.equal(splitObjects(selection(W,H,[tall,low]),W,H,[part(W,H,tall),part(W,H,low)]).objects.length,2);
 });

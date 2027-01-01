@@ -2,6 +2,49 @@
 // so the whole file can be tested in Node (tests/erase.test.js).
 const MAX_OBJECTS=12;
 
+// A pillow on a bed or a drawer in a cabinet belongs to the larger object:
+// removing it separately would leave pieces of furniture behind.
+function wholeObjects(parts,gw,gh){
+ const list=parts.map(({mask:m})=>{
+  const bits=new Uint8Array(gw*gh);let area=0;
+  for(let i=0;i<bits.length;i++){
+   const x=Math.floor((i%gw+.5)*m.width/gw),y=Math.floor((((i/gw)|0)+.5)*m.height/gh);
+   if(m.data[(y*m.width+x)*m.channels]>=128){bits[i]=1;area++}
+  }
+  return {bits,area};
+ }).filter(o=>o.area).sort((a,b)=>b.area-a.area);
+ const whole=[];
+ for(const o of list){
+  const host=whole.find(w=>{let n=0;for(let i=0;i<o.bits.length;i++)n+=o.bits[i]&w.bits[i];return n>o.area*.5});
+  if(!host){whole.push(o);continue}
+  for(let i=0;i<o.bits.length;i++)host.bits[i]|=o.bits[i];
+ }
+ return whole.map(o=>o.bits);
+}
+// Two fragments with a long common edge that together fill a rectangle are one
+// piece of furniture labelled twice by the detector. Updates `boxes` so that both ids share one entry.
+function joinFragments(ids,gw,gh,boxes){
+ const perimeter=new Map(),shared=new Map();
+ const edge=(a,b)=>{
+  if(a===b)return;
+  for(const id of [a,b])if(id)perimeter.set(id,(perimeter.get(id)||0)+1);
+  if(a&&b){const key=Math.min(a,b)*65536+Math.max(a,b);shared.set(key,(shared.get(key)||0)+1)}
+ };
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+  const i=y*gw+x;
+  if(!x)edge(0,ids[i]);
+  if(!y)edge(0,ids[i]);
+  edge(ids[i],x+1<gw?ids[i+1]:0);edge(ids[i],y+1<gh?ids[i+gw]:0);
+ }
+ for(const [key,n] of shared){
+  const a=Math.floor(key/65536),b=key%65536,p=boxes.get(a),q=boxes.get(b);
+  if(p===q||n<.18*Math.min(perimeter.get(a),perimeter.get(b)))continue;
+  const o={x0:Math.min(p.x0,q.x0),y0:Math.min(p.y0,q.y0),x1:Math.max(p.x1,q.x1),y1:Math.max(p.y1,q.y1),area:p.area+q.area,ids:[...p.ids,...q.ids]};
+  // Only when the whole is compact: a bed and the cabinet next to it are not.
+  if(o.area<.75*(o.x1-o.x0)*(o.y1-o.y0))continue;
+  for(const id of o.ids)boxes.set(id,o);
+ }
+}
 // Split a selection into objects on a coarse grid. `parts` are the detected
 // categories ({mask:{data,width,height,channels}}); painted areas without a
 // detection become their own objects. Every selected pixel gets an object.
@@ -32,10 +75,7 @@ function splitObjects(alpha,W,H,parts=[]){
   }
  }
  const front=[];
- for(const {mask:m} of parts)components(i=>{
-  const x=Math.floor((i%gw+.5)*m.width/gw),y=Math.floor((((i/gw)|0)+.5)*m.height/gh);
-  return m.data[(y*m.width+x)*m.channels]>=128;
- },Math.max(4,N*.0004),front);
+ for(const bits of wholeObjects(parts,gw,gh))components(i=>bits[i],Math.max(4,N*.0004),front);
  // Margins and gaps between detections go to the nearest object.
  for(let k=0;k<front.length;k++)around(front[k],j=>{
   if(cells[j]&&!ids[j]){ids[j]=ids[front[k]];front.push(j)}
@@ -49,8 +89,9 @@ function splitObjects(alpha,W,H,parts=[]){
   o.x0=Math.min(o.x0,x);o.y0=Math.min(o.y0,y);o.x1=Math.max(o.x1,x+1);o.y1=Math.max(o.y1,y+1);o.area++;
   boxes.set(ids[i],o);
  }
+ joinFragments(ids,gw,gh,boxes);
  // Group crumbs with a close neighbor: each object is one paid generation.
- const list=[...boxes.values()],size=o=>(o.x1-o.x0)*(o.y1-o.y0);
+ const list=[...new Set(boxes.values())],size=o=>(o.x1-o.x0)*(o.y1-o.y0);
  const join=(a,b)=>({x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1),area:a.area+b.area,ids:[...a.ids,...b.ids]});
  list.sort((a,b)=>a.area-b.area);
  for(let k=0;k<list.length&&list.length>1;){
@@ -179,4 +220,46 @@ function blendPatch(target,generated,alpha,field,w,h){
    target[k]=Math.round(target[k]+a*(value-target[k]));
   }
  }
+}
+
+// True when the generated patch still shows the structure of the original
+// object, even slightly shifted. Compares block averages, not single pixels.
+function stillThere(source,generated,mask,w,h){
+ const size=Math.max(4,Math.round(Math.max(w,h)/40)),pairs=[];
+ for(let y=0;y+size<=h;y+=size)for(let x=0;x+size<=w;x+=size){
+  let n=0;const a=[0,0,0],b=[0,0,0];
+  for(let j=y;j<y+size;j++)for(let i=x;i<x+size;i++){
+   const k=j*w+i;if(!mask[k])continue;
+   n++;for(let c=0;c<3;c++){a[c]+=source[4*k+c];b[c]+=generated[4*k+c]}
+  }
+  if(n>size*size*.6)pairs.push([a.map(v=>v/n),b.map(v=>v/n)]);
+ }
+ if(pairs.length<6)return false;
+ let sa=0,sb=0,cross=0,gap=0;
+ for(let c=0;c<3;c++){
+  const ma=pairs.reduce((v,p)=>v+p[0][c],0)/pairs.length,mb=pairs.reduce((v,p)=>v+p[1][c],0)/pairs.length;
+  gap+=Math.abs(ma-mb)/3;
+  for(const [a,b] of pairs){sa+=(a[c]-ma)**2;sb+=(b[c]-mb)**2;cross+=(a[c]-ma)*(b[c]-mb)}
+ }
+ // A plain surface has no structure to compare.
+ if(sa/pairs.length/3<60)return false;
+ return gap<25&&cross/Math.sqrt(sa*sb+1)>.82;
+}
+
+// Smooth interpolation between the nearest visible pixels on four sides.
+function fillHole(source,alpha,w,h){
+ const out=new Uint8ClampedArray(source),sum=new Float32Array(3*w*h),total=new Float32Array(w*h);
+ const sweep=(start,step,length)=>{
+  let last=-1,far=0;
+  for(let n=0,i=start;n<length;n++,i+=step){
+   if(!alpha[i]){last=i;far=0;continue}
+   if(last<0)continue;
+   const k=1/++far;total[i]+=k;
+   for(let c=0;c<3;c++)sum[3*i+c]+=k*source[4*last+c];
+  }
+ };
+ for(let y=0;y<h;y++){sweep(y*w,1,w);sweep(y*w+w-1,-1,w)}
+ for(let x=0;x<w;x++){sweep(x,w,h);sweep((h-1)*w+x,-w,h)}
+ for(let i=0;i<w*h;i++)if(alpha[i]&&total[i])for(let c=0;c<3;c++)out[4*i+c]=sum[3*i+c]/total[i];
+ return out;
 }
