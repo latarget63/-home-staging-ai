@@ -531,5 +531,72 @@ const surfaces=(()=>{
   target.clearRect(0,0,canvas.width,canvas.height);
   target.drawImage(c,0,0,canvas.width,canvas.height);
  }
- return {details,outline,refineSelection,stripe,repeat,fit,rebuild,contours,finish,blurScore};
+ // Compare flat surface samples on opposite sides of a masked span.
+ // Never interpolate between wall and floor. Leave patterned walls to LaMa.
+ function planes(src,out,mask,S,X,Y,W,H,wall,floor){
+  const at=(x,y)=>(Y+y)*S+X+x;
+  const labels=new Uint8Array(S*S),support=new Uint8Array(S*S);
+  const guesses=new Float32Array(S*S*3);
+  const margin=Math.max(3,Math.round(Math.min(W,H)*.012));
+  let repaired=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const j=at(x,y);
+   if(mask[j*4+3]>16)continue;
+   if(y>=H*.42&&read(floor,x,y,W,H))labels[j]=2;
+   else if(read(wall,x,y,W,H))labels[j]=1;
+  }
+  function sample(j,d){
+   const type=labels[j],mean=[0,0,0];
+   if(!type)return;
+   let low=255,high=0;
+   for(let p=0;p<margin;p++){
+    const k=j+p*d;
+    if(labels[k]!==type)return;
+    const g=src[4*k+1];
+    low=Math.min(low,g);high=Math.max(high,g);
+    for(let c=0;c<3;c++)mean[c]+=src[4*k+c]/margin;
+   }
+   if(high-low>(type===1?12:23))return;
+   return mean;
+  }
+  for(const [base,count,len,step,stride] of [[at(0,0),H,W,1,S],[at(0,0),W,H,S,1]]){
+   for(let v=0;v<count;v++){
+    const first=base+v*stride;
+    for(let u=0;u<len;){
+     if(mask[(first+u*step)*4+3]<128){u++;continue}
+     const start=u;
+     while(u<len&&mask[(first+u*step)*4+3]>=128)u++;
+     const length=u-start;
+     if(start<margin+2||u+margin+2>len||length<5||length>len*.56)continue;
+     const l=first+(start-3)*step,r=first+(u+2)*step,type=labels[l];
+     if(!type||labels[r]!==type)continue;
+     const a=sample(l,-step),b=sample(r,step);
+     if(!a||!b||a.some((val,c)=>Math.abs(val-b[c])>(type===1?32:52)))continue;
+     for(let t=0;t<length;t++){
+      const i=first+(start+t)*step;
+      if(support[i]&&labels[i]!==type){labels[i]=0;continue}
+      labels[i]=type;support[i]++;
+      for(let c=0;c<3;c++)guesses[i*3+c]+=a[c]+(b[c]-a[c])*(t+1)/(length+1);
+     }
+    }
+   }
+  }
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+   const i=at(x,y),type=labels[i];
+   if(!support[i]||!type)continue;
+   let n=0;const shade=[0,0,0];
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const j=i+dy*S+dx;
+    if(!support[j]||labels[j]!==type)continue;
+    n++;
+    for(let c=0;c<3;c++)shade[c]+=guesses[3*j+c]/support[j];
+   }
+   if(n<5)continue;
+   const weight=(n/9)*(type===1?.92:.64)*(support[i]===2?1:.8);
+   for(let c=0;c<3;c++)out[4*i+c]+=weight*(shade[c]/n-out[4*i+c]);
+   repaired++;
+  }
+  return repaired;
+ }
+ return {planes,details,outline,refineSelection,stripe,repeat,fit,rebuild,contours,finish,blurScore};
 })();
