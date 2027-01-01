@@ -86,7 +86,7 @@ summary+.group{border-top:0;margin-top:4px}
 #learning button{font-size:13px;margin:0;padding:9px 5px}
 #learning button[aria-pressed=true]{background:var(--sand,#efd5a8);color:#102035}
 #memoryOptions small,#feedbackStatus{display:block;margin:7px 0}
-</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.4</span></div></header>
+</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.5</span></div></header>
 <main>
 <div id="intro"><div><h1>Présentez vos biens sous leur meilleur jour</h1><p>Retirez les meubles d’une photo ou proposez un aménagement. Les murs, les sols et les équipements fixes visibles sont conservés.</p></div>
 <div><div id="demo" class="split"><div id="demoEmpty" class="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
@@ -150,7 +150,7 @@ summary+.group{border-top:0;margin-top:4px}
 <path opacity=".44" d="M54 163l49-35m-13 35 29-35m-3 35 18-35m15 35v-35m34 35-18-35m46 35-30-35m64 35-49-35M72 136h156M50 147h200"/>
 <path d="M232 119V74a15 15 0 0 1 30 0v59zM247 106V73m0 15-6-5m6-4 5-6"/>
 </svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo d’origine" hidden><img id="after" alt="Image modifiée par IA" hidden><canvas id="mask" hidden></canvas><div id="divider" class="divider" aria-hidden="true" hidden><span class="tag left" id="leftTag">Avant</span><span class="tag right" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo d’origine" aria-describedby="compareHelp" hidden></div><small id="compareHelp">Faites glisser la séparation ou utilisez les flèches du clavier.</small></div>
-</div></main><script src="/fidelity.js?v=3.9"></script><script src="/surfaces.js?v=5.4"></script><script src="/adaptive.js?v=5.4"></script><script src="/erase.js?v=5.0"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
+</div></main><script src="/fidelity.js?v=3.9"></script><script src="/surfaces.js?v=5.5"></script><script src="/adaptive.js?v=5.5"></script><script src="/erase.js?v=5.0"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
 let rawRoom="",fixedRoom="";
 
 let printData=null,roomLayer=null,printRevision=0;
@@ -615,7 +615,9 @@ async function renderBedroom(canvas,local,src){
   $("correction").hidden=false;
   return direct||$("fidelity").checked?fixedRoom:rawRoom;
 }
-function clearResult(){$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}if(step===3)setStep(2,false);else updateSteps()}function editMode(){clearResult();mask.hidden=$("maskTools").hidden=!removing()||!photo;updatePlan()} $("clear").onclick=()=>{if(busy)return;finishSam();mask.parts=[];clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height);roomMasks.delete(mask);updatePlan()};$("paint").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{if(drawing)updatePlan();drawing=false;previous=null};const view=$("view"),slider=$("range");
+let lastTrial=null,retryTrial=null;
+function clearResult(){
+ lastTrial=null;$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){if(outputURL!==retryTrial?.url)URL.revokeObjectURL(outputURL);outputURL=null}if(step===3)setStep(2,false);else updateSteps()}function editMode(){clearResult();mask.hidden=$("maskTools").hidden=!removing()||!photo;updatePlan()} $("clear").onclick=()=>{if(busy)return;finishSam();mask.parts=[];clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height);roomMasks.delete(mask);updatePlan()};$("paint").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{if(drawing)updatePlan();drawing=false;previous=null};const view=$("view"),slider=$("range");
 let drag=null;
 const motion=matchMedia("(prefers-reduced-motion: reduce)");
 function renderSplit(){
@@ -656,7 +658,7 @@ if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{if(!slider.hidden
 function refineMask(canvas){const scale=Math.min(1,768/Math.max(canvas.width,canvas.height)),c=document.createElement("canvas");c.width=Math.round(canvas.width*scale);c.height=Math.round(canvas.height*scale);const p=c.getContext("2d");p.drawImage(canvas,0,0,c.width,c.height);const d=p.getImageData(0,0,c.width,c.height),W=c.width,H=c.height,N=W*H,seen=new Uint8Array(N),queue=new Int32Array(N);for(let i=0;i<N;i++){if(seen[i]||d.data[4*i+3]>=128)continue;let head=0,tail=1,edge=false;queue[0]=i;seen[i]=1;while(head<tail){const k=queue[head++],x=k%W,y=(k/W)|0;if(!x||!y||x===W-1||y===H-1)edge=true;for(const j of [x>0?k-1:-1,x<W-1?k+1:-1,y>0?k-W:-1,y<H-1?k+W:-1])if(j>=0&&!seen[j]&&d.data[4*j+3]<128){seen[j]=1;queue[tail++]=j}}if(!edge&&tail<N*.018)for(let k=0;k<tail;k++){const j=4*queue[k];d.data[j]=239;d.data[j+1]=66;d.data[j+2]=58;d.data[j+3]=255}}p.putImageData(d,0,0);const out=canvas.getContext("2d");out.clearRect(0,0,canvas.width,canvas.height);out.drawImage(c,0,0,canvas.width,canvas.height)}
 function cleanFloor(layer,W,H,selection){const scale=Math.min(1,1024/Math.max(W,H)),c=document.createElement("canvas");c.width=Math.round(W*scale);c.height=Math.round(H*scale);const p=c.getContext("2d",{willReadFrequently:true});p.drawImage(layer.canvas,0,0,c.width,c.height);const d=p.getImageData(0,0,c.width,c.height),src=new Uint8ClampedArray(d.data),fw=floorSelection.width,fh=floorSelection.height;const floorPts=[];for(let y=0;y<fh;y+=2)for(let x=0;x<fw;x+=2)if(floorSelection.data[(y*fw+x)*floorSelection.channels]>=128)floorPts.push([x/fw,y/fh]);if(floorPts.length<20)return;const mc=document.createElement("canvas");mc.width=c.width;mc.height=c.height;const mp=mc.getContext("2d");mp.drawImage(selection,0,0,c.width,c.height);const ma=mp.getImageData(0,0,c.width,c.height).data;const rowMin=new Float32Array(fh).fill(1),rowMax=new Float32Array(fh).fill(0);for(const [x,y] of floorPts){const k=Math.round(y*fh);rowMin[k]=Math.min(rowMin[k],x);rowMax[k]=Math.max(rowMax[k],x)}let top=1;for(const q of floorPts)top=Math.min(top,q[1]);const lum=i=>.299*src[i]+.587*src[i+1]+.114*src[i+2];const ww=c.width,hh=c.height;for(let y=4;y<hh-4;y++)for(let x=4;x<ww-4;x++){const i=4*(y*ww+x);const row=Math.min(fh-1,Math.floor(y/hh*fh));let lo=1,hi=0;for(let k=Math.max(0,row-4);k<=Math.min(fh-1,row+4);k++){lo=Math.min(lo,rowMin[k]);hi=Math.max(hi,rowMax[k])}if(ma[i+3]<240||y/hh<top+.08||x/ww<lo||x/ww>hi||src[i]<src[i+2]+12)continue;const offsets=[-4,4,-4*ww,4*ww,-3*ww-3,-3*ww+3,3*ww-3,3*ww+3];const samples=offsets.map(o=>lum(i+4*o)).sort((a,b)=>a-b);const median=(samples[3]+samples[4])/2;if(median-lum(i)<28||samples[6]-samples[1]>45)continue;for(let k=0;k<3;k++){let sum=0;for(const o of offsets)sum+=src[i+4*o+k];d.data[i+k]=Math.round(.25*src[i+k]+.75*sum/8)}}p.putImageData(d,0,0);layer.drawImage(c,0,0,W,H)}
 async function composite(src,selection){const result=new Image();result.src=src;await result.decode();const c=document.createElement("canvas"),p=c.getContext("2d");c.width=sourceBitmap.width;c.height=sourceBitmap.height;p.drawImage(sourceBitmap,0,0);const layer=document.createElement("canvas");layer.width=c.width;layer.height=c.height;const l=layer.getContext("2d");l.drawImage(result,0,0,c.width,c.height);if(floorSelection&&["empty","curtains"].includes($("mode").value))cleanFloor(l,c.width,c.height,selection);
- if(selection.reconstruct&&selection.learning&&selection.structure){
+ if(selection.reconstruct&&selection.learning&&floorSelection){
   surfaces.finish(l,sourceBitmap,selection,floorSelection);
  }
  l.globalCompositeOperation="destination-in";const radius=4*Math.max(c.width,c.height)/1024; if(radius>0)l.filter="blur("+radius+"px)";
@@ -746,12 +748,12 @@ if(local){
   trial=selection;
   const stats=selection.surfaces;
   if(stats){
-   const parts=[stats.walls?"murs":"",stats.boards?"plinthes":"",stats.ground?"sol":""].filter(Boolean);
+   const parts=[stats.walls?"murs":"",stats.boards?"plinthes":"",stats.pattern?"motif du sol":""].filter(Boolean);
    if(parts.length)selection.roomInfo+="Reconstruction locale ("+parts.join(", ")+"). ";
   }
   if(selection.learning.reused)selection.roomInfo+="Réglages adaptés à vos avis. ";
  }
- localTiming=" "+(selection.roomInfo||"")+(selection.structure?selection.views+" vue(s) supplémentaire(s). "+(selection.twoPass?"Deux passes. ":"")+(selection.joints?"Joints prolongés. ":""):"")+(prior?"LaMa complet · surfaces du montage local conservées. ":selection.guided?"LaMa · surfaces guidées. ":"")+(reference?" Référence locale utilisée.":"")+" Détection "+((detected-started)/1000).toFixed(1)+" s, reconstruction "+((performance.now()-detected)/1000).toFixed(1)+" s (chargements inclus)."+(selection.review||"");
+ localTiming=" "+(selection.roomInfo||"")+(selection.structure?selection.views+" vue(s) supplémentaire(s). "+(selection.twoPass?"Deux passes. ":"") :"")+(selection.joints?"Joints prolongés. ":"")+(prior?"LaMa complet · surfaces du montage local conservées. ":selection.guided?"LaMa · surfaces guidées. ":"")+(reference?" Référence locale utilisée.":"")+" Détection "+((detected-started)/1000).toFixed(1)+" s, reconstruction "+((performance.now()-detected)/1000).toFixed(1)+" s (chargements inclus)."+(selection.review||"");
  outputURL=src;
  }
  if(!direct&&mode==="empty"){
@@ -769,17 +771,42 @@ if(local){
    const checkedAt=performance.now();
    try{
     trial.residuals=await adaptive.inspect($("after"),await roomSegmenter("b0"),trial.learning.group==="bedroom"?"living":trial.learning.group);
+    trial.checked=true;
     if(trial.residuals.length)localTiming+=" Mobilier encore possible ("+trial.residuals.join(", ")+").";
    }catch(error){localTiming+=" Vérification du mobilier indisponible.";console.warn(error)}
    localTiming+=" Contrôle "+((performance.now()-checkedAt)/1000).toFixed(1)+" s.";
   }
   $("view").classList.add("compare");
   $("after").hidden=$("range").hidden=$("download").hidden=$("switcher").hidden=false;
-  adaptive.record(trial,performance.now()-start);
+  if(trial){
+   const score=adaptive.penalty(trial);
+   if(retryTrial&&retryTrial.score<score){
+    URL.revokeObjectURL(outputURL);
+    $("after").src=outputURL=retryTrial.url;
+    await $("after").decode();
+    lastTrial=retryTrial;
+    localTiming="Rendu précédent conservé. Le nouvel essai présentait davantage de défauts détectés. "+retryTrial.info;
+   }else{
+    lastTrial={url:outputURL,score,info:localTiming};
+    adaptive.record(trial,performance.now()-start);
+   }
+  }else adaptive.record(null,0);
   setSplit(50);setStep(3);
   setStatus("Terminé en "+((performance.now()-start)/1000).toFixed(1)+" s."+localTiming);
- }catch(e){report(e.message)}
- finally{busy=false;controls.forEach(id=>$(id).disabled=false);updateSteps()}
+ }catch(e){
+  if(retryTrial){
+   if(outputURL&&outputURL!==retryTrial.url)URL.revokeObjectURL(outputURL);
+   $("after").src=outputURL=retryTrial.url;lastTrial=retryTrial;
+   $("view").classList.add("compare");
+   $("after").hidden=$("range").hidden=$("download").hidden=$("switcher").hidden=false;
+   setSplit(50);setStep(3);
+  }
+  report(e.message)
+ }
+ finally{
+ if(retryTrial&&retryTrial.url!==outputURL)URL.revokeObjectURL(retryTrial.url);
+ retryTrial=null;
+ busy=false;controls.forEach(id=>$(id).disabled=false);updateSteps()}
 };
 function matchesGrid(signature){
  const c=document.createElement("canvas");c.width=120;c.height=80;
@@ -1187,7 +1214,8 @@ function surfaceGuide(selection,src,alpha,S,X,Y,W,H){
  }
  for(let x=0;x<W;x++){
   const edge=edges[x];if(!edge)continue;
-  for(let dy=-9;dy<=3;dy++)set(at(x,edge.y+dy),edge.profile[dy+9],245);
+  const supported=!selection.learning||alpha[at(x,edge.y-12)+3]>=128&&edge.y+5<H&&alpha[at(x,edge.y+5)+3]>=128;
+  if(supported)for(let dy=-9;dy<=3;dy++)set(at(x,edge.y+dy),edge.profile[dy+9],245);
   for(let y=20;y<edge.y-9;y++){
    if(alpha[at(x,y)+3]<128||!visible(wall,x,y-1))continue;
    let lo=255,hi=0,sum=[0,0,0],ok=true;
@@ -1207,6 +1235,7 @@ function surfaceGuide(selection,src,alpha,S,X,Y,W,H){
    }
   }
  }
+ if(selection.learning)return n?{paint,weight}:null;
  // Reuse a continuous strip of floor, widening the sample toward the camera.
  // Horizontal offsets follow rays from the estimated horizon.
  const horizon=H*.36;
@@ -1404,8 +1433,8 @@ function reviewRoom(selection,src,out,alpha,S,X,Y,W,H){
 async function runLama(selection,prior=null){const S=512,N=S*S,scale=Math.min(S/sourceBitmap.width,S/sourceBitmap.height),W=Math.max(1,Math.round(sourceBitmap.width*scale)),H=Math.max(1,Math.round(sourceBitmap.height*scale)),X=Math.floor((S-W)/2),Y=Math.floor((S-H)/2);const c=document.createElement("canvas");c.width=c.height=S;const p=c.getContext("2d");p.drawImage(sourceBitmap,X,Y,W,H);if(X){p.drawImage(c,X,Y,1,H,0,Y,X,H);p.drawImage(c,X+W-1,Y,1,H,X+W,Y,S-X-W,H)}if(Y){p.drawImage(c,0,Y,S,1,0,0,S,Y);p.drawImage(c,0,Y+H-1,S,1,0,Y+H,S,S-Y-H)}const mc=document.createElement("canvas");mc.width=mc.height=S;const m=mc.getContext("2d");m.drawImage(selection,X,Y,W,H);const rgba=p.getImageData(0,0,S,S).data,alpha=m.getImageData(0,0,S,S).data,input=new Float32Array(4*N);
  const room=selection.structure;
  selection.reconstruct=true;
- const original=room?rgba.slice():null,holes=room?alpha.slice():null;
- const lines=room?tileLines(rgba,alpha,S,X,Y,W,H,floorSelection):[];
+ const original=room?rgba.slice():null,holes=room||selection.learning?alpha.slice():null;
+ const lines=room||selection.learning?tileLines(rgba,alpha,S,X,Y,W,H,floorSelection):[];
  let guide=null;
  if($("mode").value==="empty"&&floorSelection){
   guide=surfaceGuide(selection,rgba,alpha,S,X,Y,W,H);
@@ -1426,10 +1455,10 @@ async function runLama(selection,prior=null){const S=512,N=S*S,scale=Math.min(S/
  $("status").textContent="Finalisation de l’image…";
  const d=p.createImageData(S,S);for(let i=0;i<N;i++){for(let k=0;k<3;k++)d.data[4*i+k]=Math.max(0,Math.min(255,pixels[k*N+i]*255));d.data[4*i+3]=255}
  applySurfaceGuide(d.data,guide);
- if(room){
+ if(room||selection.learning){
   const painted=finishTiles(d.data,lines,floorSelection,holes,S,X,Y,W,H);
-  reviewRoom(selection,original,d.data,holes,S,X,Y,W,H);
-  if(selection.learning?.group==="bedroom")selection.review+=adaptive.checkEdges(original,d.data,holes,S,X,Y,W,H);
+  if(room)reviewRoom(selection,original,d.data,holes,S,X,Y,W,H);
+  if(room&&selection.learning?.group==="bedroom")selection.review+=adaptive.checkEdges(original,d.data,holes,S,X,Y,W,H);
   selection.joints=painted;
  }
  p.putImageData(d,0,0);const crop=document.createElement("canvas");crop.width=W;crop.height=H;crop.getContext("2d").drawImage(c,X,Y,W,H,0,0,W,H);if(prior)return guidedFinish(prior,selection,crop);
@@ -1881,11 +1910,20 @@ async function livingViews(selection,segments,segmenter,selected){
  const bedroom=selection.learning?.group==="bedroom";
  const views=bedroom?[[0,.25,1,.75]]:[[0,0,.59,.79],[.41,0,.59,.79]];
  if(!bedroom&&foreground)views.push([0,.44,1,.56]);
- if(bedroom&&selection.learning.level>0)views.push([.15,.34,.7,.66]);
+ if(bedroom&&selection.learning.level>=0){
+  views.push([.15,.27,.76,.65]);
+  for(const x of [0,.62]){
+   let count=0;
+   for(let y=Math.floor(H*.54);y<H;y++)for(let u=Math.floor(x*W);u<(x+.38)*W;u++)if(active[y*W+u])count++;
+   if(count>W*H*.003)views.push([x,.45,.38,.55]);
+  }
+ }
  const bedding=/^(bed|bunk bed|mattress|blanket|bedspread|duvet|pillow|headboard|bedding|cushion)$/;
- const family=new Uint8Array(W*H),textile=family.slice(),bedside=family.slice();
+ const family=new Uint8Array(W*H),textile=family.slice(),bedside=family.slice(),seats=family.slice();
+ const seating=/^(armchair|chair|seat|sofa|couch|bench|footstool)$/;
  for(const o of selected){
   if(/^(nightstand|bedside table|table|stool|ottoman|bench)$/.test(labelOf(o)))copy(o.mask,bedside,0,0,W,H);
+  if(seating.test(labelOf(o)))copy(o.mask,seats,0,0,W,H);
   if(bedding.test(labelOf(o)))copy(o.mask,family,0,0,W,H);
   if(/^(rug|carpet|mat)$/.test(labelOf(o)))copy(o.mask,textile,0,0,W,H);
  }
@@ -1905,14 +1943,15 @@ async function livingViews(selection,segments,segmenter,selected){
      if(!y)copy(o.mask,guards,x0,y0,cw,ch);
      continue;
     }
-    if(!bedding.test(name)&&!/^(rug|mat|carpet|nightstand|sideboard|sofa|couch|chair|armchair|table|dining table|coffee table|seat|cushion|ottoman|stool|television|tv|vase|plant|pot|basket|book|painting|picture|poster)$/.test(name))continue;
+    if(!bedding.test(name)&&!seating.test(name)&&!/^(rug|mat|carpet|nightstand|bedside table|sideboard|sofa|couch|chair|armchair|table|dining table|coffee table|seat|cushion|ottoman|stool|television|tv|vase|plant|pot|basket|book|painting|picture|poster)$/.test(name))continue;
     const candidate=new Uint8Array(W*H);
     copy(o.mask,candidate,x0,y0,cw,ch,y?Math.round(.06*ch):0);
     let count=0,overlap=0;
     for(let i=0;i<candidate.length;i++)if(candidate[i]){count++;if(active[i])overlap++}
     const fabric=/^(rug|mat|carpet)$/.test(name);
     if(!count||count>cw*ch*.76||overlap<count*.12&&count>W*H*.022&&!(bedroom&&(bedding.test(name)||fabric)&&count<W*H*.32))continue;
-    if(/^(nightstand|table|stool|ottoman)$/.test(name))for(let i=0;i<candidate.length;i++)if(candidate[i])bedside[i]=255;
+    if(seating.test(name))for(let i=0;i<candidate.length;i++)if(candidate[i])seats[i]=255;
+    if(/^(nightstand|bedside table|table|stool|ottoman)$/.test(name))for(let i=0;i<candidate.length;i++)if(candidate[i])bedside[i]=255;
     if(bedding.test(name)||fabric){
      const target=fabric?textile:family;
      for(let i=0;i<candidate.length;i++)if(candidate[i])target[i]=255;
@@ -1936,7 +1975,7 @@ async function livingViews(selection,segments,segmenter,selected){
  const wrap=data=>({data,width:W,height:H,channels:1});
  const excluded=guards.slice();
  for(const o of segments)if(/^(window|windowpane|door|curtain|column|radiator|light|sconce|chandelier|ceiling)$/.test(labelOf(o)))copy(o.mask,excluded,0,0,W,H);
- for(const bits of [family,textile,bedside]){
+ for(const bits of [family,textile,bedside,seats]){
   if(!bits.some(Boolean))continue;
   adaptive.complete(bits,excluded,W,H,bits===bedside?Math.min(0,selection.learning?.level??0):selection.learning?.level??0);
   for(let i=0;i<bits.length;i++)if(bits[i])extra[i]=255;
@@ -2121,5 +2160,5 @@ async function detect(){
  finally{busy=false;controls.forEach(id=>$(id).disabled=false);updateSteps();updatePlan()}
 }
 adaptive.init();
-$("retryLocal").onclick=()=>{if(!busy&&$("engine").value==="lama"){setStep(2);$("generate").click()}};
+$("retryLocal").onclick=()=>{if(!busy&&$("engine").value==="lama"){retryTrial=lastTrial;setStep(2);$("generate").click()}};
 $("autoMask").onclick=detect;settings();</script></body></html>

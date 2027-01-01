@@ -27,7 +27,7 @@ const surfaces=(()=>{
    const mean=f=>best.reduce((s,p)=>s+f(p),0)/best.length;
    const x=mean(p=>p.x),y=mean(p=>p.y);
    const slope=mean(p=>(p.x-x)*(p.y-y))/mean(p=>(p.x-x)**2);
-   const reach=Math.min(W*.48,(hi-lo)*3.2);
+   const reach=Math.min(W*.22,(hi-lo)*1.5);
    models.push({lo,hi,reach,points:best,line:u=>y+(u-x)*slope});
    const covered=new Set(best);
    rest=rest.filter(p=>!covered.has(p));
@@ -80,7 +80,7 @@ const surfaces=(()=>{
  }
 
  function rebuild(src,out,mask,W,H,wall,floor,settings,tiles){
-  const N=W*H,visible=new Uint8Array(N),points=[],rows=[];
+  const N=W*H,visible=new Uint8Array(N),points=[];
   const base=Math.max(4,Math.round(H*.018)),step=Math.max(1,Math.round(W/360));
   const channel=(x,y)=>src[(y*W+x)*4+1];
   for(let i=0;i<N;i++){
@@ -111,22 +111,8 @@ const surfaces=(()=>{
     l.profile[t+base]=[0,1,2].map(c=>median(donors.map(p=>src[4*((p.y+t)*W+p.x)+c])));
    }
   }
-  // Choose strips with real texture. Discard clipped highlights, dark
-  // occluders and short discontinuous patches along the photo edges.
-  const floorTop=[];
-  for(let y=Math.floor(H*.43);y<H;y++){
-   let n=0,best=0;
-   for(let x=0;x<W;x++){
-    const v=channel(x,y);
-    n=visible[y*W+x]===2&&v>32&&v<249?n+1:0;
-    if(n>=Math.max(20,W*.042)&&n>best){rows[y]={x:x-n+1,n,y};best=n}
-   }
-   if(rows[y])floorTop.push(y);
-  }
-  const far=floorTop.length>8?floorTop[Math.floor(floorTop.length*.06)]:H;
-  const horizon=Math.max(.2*H,far-.32*H);
-  const texture=settings.texture,blend=settings.blend;
-  let walls=0,boards=0,ground=0;
+  const blend=settings.blend;
+  let walls=0,boards=0;
   const put=(k,c,value,a)=>{out[4*k+c]+=a*(value-out[4*k+c])};
   for(let x=0;x<W;x++){
    const candidates=lines.filter(l=>x>=l.lo-l.reach&&x<=l.hi+l.reach);
@@ -134,7 +120,7 @@ const surfaces=(()=>{
    const edge=model?Math.round(model.line(x)):H;
    if(!model||edge<H*.39||edge>H-3)continue;
    const distance=Math.max(model.lo-x,x-model.hi,0);
-   const confidence=clip((model.reach-distance)/(W*.05));
+   const confidence=clip(1-distance/model.reach);
    // Sample only flat wall stretches above a gap. Estimate the vertical
    // illumination gradient from two patches rather than a constant fill.
    let start=-1;
@@ -163,32 +149,16 @@ const surfaces=(()=>{
       walls++;
      }
     }else if(y<=edge+2){
+     // Do not draw a floating baseboard over a fragmented object.
+     if(distance>W*.04&&(!mask[4*((edge-base-3)*W+x)+3]||edge+base>=H||!mask[4*((edge+base)*W+x)+3]))continue;
      const profile=model.profile[y-edge+base];
      if(!profile)continue;
      for(let c=0;c<3;c++)put(k,c,profile[c],confidence*.97);
      boards++;
-    }else if(!tiles&&y>=far&&rows[y]){
-     const row=rows[y],span=row.n-10;
-     // Wrap a projected strip in mirror pairs. Perspective changes the
-     // period with depth while the original order of the rows is retained.
-     const pitch=Math.max(6,Math.min(span,Math.round((y-horizon)*.32)));
-     const phase=(x-W/2)/(y-horizon)/.32;
-     const u=Math.abs(((phase%2+2)%2)-1);
-     const sx=row.x+5+Math.round(u*(pitch-1));
-     const q=y*W+sx;
-     for(let c=0;c<3;c++){
-      let avg=0;
-      for(let dx=-5;dx<=5;dx++)avg+=src[(q+dx)*4+c]/11;
-      const grain=clip(src[q*4+c]-avg,-23,23);
-      const old=out[4*k+c];
-      const tone=old;
-      const value=tone+clip(grain,-9,9)*texture;
-      put(k,c,value,confidence*clip((y-edge)/12)*clip((y-far)/12)*.85);
-     }
-     ground++;
     }
    }
   }
+  const ground=tiles?0:repeat(src,out,mask,W,H,floor,settings.texture);
   return {walls,boards,ground};
  }
  function blurScore(out,mask,W,H){
@@ -208,6 +178,127 @@ const surfaces=(()=>{
   }
   return checked>=5&&flat>checked*.28;
  }
+ // Estimate a horizontal translation of the actual 2D motif. Diagonal
+ // boards and paired chevrons retain their slopes by copying whole bands.
+ // Keep illumination from the prediction, transfer only local detail.
+ function repeat(src,out,mask,W,H,floor,amount){
+  if(!floor)return 0;
+  const N=W*H,detail=new Float32Array(N),valid=new Uint8Array(W*H);
+  const from=Math.floor(.42*H),r=Math.max(3,Math.round(W/150));
+  const top=new Int32Array(W).fill(H);
+  for(let y=from;y<H;y++){
+   let run=0,sum=0;
+   for(let x=0;x<W;x++){
+    const i=y*W+x,v=src[4*i+1];
+    if(mask[4*i+3]>8||!read(floor,x,y,W,H)||v<24||v>250){run=sum=0;continue}
+    run++;sum+=v;
+    if(run>2*r+1)sum-=src[4*(i-2*r-1)+1];
+    if(run<2*r+1)continue;
+    const j=i-r;
+    detail[j]=clip(src[4*j+1]-sum/(2*r+1),-20,20);
+    valid[j]=1;
+    top[x-r]=Math.min(top[x-r],y);
+   }
+  }
+  const ridge=detail.slice(),traced=new Uint8Array(N);
+  for(let i=from*W;i<N;i++)if(valid[i]&&valid[i-r*W]&&valid[i+r*W]){
+   const vertical=src[4*i+1]-(src[4*(i-r*W)+1]+src[4*(i+r*W)+1])/2;
+   if(Math.abs(vertical)>Math.abs(detail[i]))ridge[i]=clip(vertical,-20,20);
+  }
+  const safe=top.slice();
+  for(let x=0;x<W;x++)for(let d=1;d<W*.29;d++)
+   safe[x]=Math.min(safe[x],Math.min(top[x-d]??H,top[x+d]??H)+d*.5);
+  const band=Math.max(12,Math.round(H/23)),min=Math.max(6,Math.round(W*.012));
+  let changed=0;
+  for(let y0=from;y0<H;y0+=band){
+   const end=Math.min(H,y0+band),samples=[];
+   for(let y=y0;y<end;y+=3)for(let x=0;x<W-min;x+=2){
+    const j=y*W+x;
+    if(valid[j]&&Math.abs(detail[j])>.7)samples.push(j);
+   }
+   if(samples.length<36)continue;
+   let best=0,period=0;
+   const scores=[];
+   for(let d=min-2;d<=W*.26;d++){
+    let a=0,b=0,c=0,n=0,first=H,last=0;
+    for(const j of samples){
+     if(j%W+d>=W||!valid[j+d])continue;
+     const u=detail[j],v=detail[j+d];
+     a+=u*u;b+=v*v;c+=u*v;n++;
+     const y=Math.floor(j/W);first=Math.min(first,y);last=Math.max(last,y);
+    }
+    const score=n>=Math.max(32,samples.length*.22)&&last-first>=band*.45&&b>n*1.6?c/Math.sqrt(a*b):0;
+    scores[d]=score;
+    if(d>=min+1&&scores[d-1]>.62&&scores[d-1]>best+.035&&scores[d-1]>score&&scores[d-1]>=scores[d-2]){
+     period=d-1;best=scores[period];
+    }
+   }
+   if(!period){
+    // Trace short oblique joints from each exposed edge. Allow local
+    // direction changes between rows. Fade before crossing a new board.
+    const span=Math.max(12,Math.round(W*.022));
+    for(let y=y0;y<end;y++)for(let x=1;x<W-1;x++){
+     const j=y*W+x;
+     if(mask[j*4+3]<180||y<safe[x]+5)continue;
+     const dir=mask[(j-1)*4+3]<16?1:mask[(j+1)*4+3]<16?-1:0;
+     if(!dir)continue;
+     const fromX=x-dir*(r+1);
+     if(fromX<0||fromX>=W||!valid[y*W+fromX]||Math.abs(ridge[y*W+fromX])<2)continue;
+     let peak=.76,slope=null;
+     const sign=Math.sign(ridge[y*W+fromX]);
+     for(let k=-12;k<=12;k++){
+      let total=0,support=0,energy=0;
+      for(let d=0;d<span;d++){
+       const u=fromX-dir*d,v=y-Math.round(dir*d*k/12);
+       if(u<0||u>=W||!valid[v*W+u])break;
+       const h=sign*ridge[v*W+u];
+       total+=h;energy+=h*h;
+       if(h>1)support++;
+      }
+      const score=support/span;
+      if(total>span*2&&energy<span*165&&score>peak){peak=score;slope=k/12}
+     }
+     if(slope===null)continue;
+     for(let d=0;d<span;d++){
+      const u=x+dir*d,v=y+Math.round(dir*(d+r+1)*slope),p=v*W+u;
+      if(u<0||u>=W||v>=end||v<y0||v<safe[u]+5||mask[4*p+3]<180)break;
+      const gx=fromX-dir*d,gy=y-Math.round(dir*d*slope);
+      if(gx<0||gx>=W||!valid[gy*W+gx])break;
+      if(traced[p])continue;
+      traced[p]=1;
+      const delta=clip(ridge[gy*W+gx],-10,10)*peak*(1-d/span)*amount;
+      for(let c=0;c<3;c++)out[4*p+c]+=delta;
+      changed++;
+     }
+    }
+    continue;
+   }
+   for(let y=y0;y<end;y++)for(let x=0;x<W;x++){
+    const j=y*W+x;
+    if(mask[j*4+3]<180||y<safe[x]+5)continue;
+    let q=-1;
+    for(let d=period;d<=Math.min(W*.38,period*6);d+=period){
+     if(x>=d&&valid[j-d]){q=j-d;break}
+     if(x+d<W&&valid[j+d]){q=j+d;break}
+    }
+    if(q<0)continue;
+    // Horizontal grout has no horizontal contrast. Measure it vertically
+    // only where the complete cross-section belongs to visible flooring.
+    let grain=detail[q],sum=0,n=0;
+    for(let k=-r;k<=r;k++)if(valid[q+k*W]){sum+=src[4*(q+k*W)+1];n++}
+    if(n===2*r+1){
+     const vertical=clip(src[4*q+1]-sum/n,-20,20);
+     if(Math.abs(vertical)>Math.abs(grain))grain=vertical;
+    }
+    if(traced[j])continue;
+    traced[j]=1;
+    const delta=grain*Math.min(1,amount*best)*clip(Math.min(y-y0+1,end-y)/3);
+    for(let c=0;c<3;c++)out[4*j+c]+=delta;
+    changed++;
+   }
+  }
+  return changed;
+ }
  function finish(layer,source,selection,floor){
   const scale=Math.min(1,1200/Math.max(source.width,source.height));
   const canvas=document.createElement("canvas"),g=canvas.getContext("2d",{willReadFrequently:true});
@@ -215,7 +306,8 @@ const surfaces=(()=>{
   if(W<160||H<140)return;
   const frame=image=>{g.clearRect(0,0,W,H);g.drawImage(image,0,0,W,H);return g.getImageData(0,0,W,H)};
   const src=frame(source).data,mask=frame(selection).data,result=frame(layer.canvas);
-  const stats=rebuild(src,result.data,mask,W,H,selection.wall,floor,selection.learning,selection.joints);
+  const stats=rebuild(src,result.data,mask,W,H,selection.wall,floor,selection.learning,false);
+  stats.pattern=stats.ground;
   selection.surfaces=stats;
   if(blurScore(result.data,mask,W,H)){
    selection.review=(selection.review||"")+" Vérifiez la netteté du sol.";
@@ -226,5 +318,5 @@ const surfaces=(()=>{
    layer.drawImage(canvas,0,0,source.width,source.height);
   }
  }
- return {fit,rebuild,contours,finish,blurScore};
+ return {repeat,fit,rebuild,contours,finish,blurScore};
 })();
