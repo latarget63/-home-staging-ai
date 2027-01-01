@@ -1,9 +1,9 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home Staging AI · Studio immobilier</title><meta name="description" content="Retirez les meubles d’une photo immobilière ou proposez un aménagement, en trois étapes."><style>
-:root{color-scheme:light;--base:#f5f6f8;--panel:#fff;--ink:#1a2433;--muted:#566275;--line:#d9dee6;--strong:#8792a3;--accent:#1f4468;--accent-dark:#16334f;--soft:#e9eff5;--error:#a3261d;accent-color:var(--accent)}
+:root{color-scheme:dark;--base:#091422;--header:#091523;--panel:#112238;--field:#0b192a;--ink:#f7f2e9;--muted:#b3c2d3;--line:#304459;--strong:#6f86a1;--accent:#e7cda6;--accent-light:#f4dfbf;--on-accent:#101d2c;--soft:#203854;--error:#ffb4a8;accent-color:var(--accent)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--base);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-header{background:var(--panel);border-bottom:1px solid var(--line)}
+body{margin:0;background:radial-gradient(ellipse at 68% 0%,#152940,transparent 65%),var(--base);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{background:var(--header);border-bottom:1px solid var(--line)}
 .bar,main{max-width:1240px;margin:auto;padding:0 clamp(16px,4vw,40px)}
 .bar{min-height:60px;display:flex;align-items:center;gap:10px;font-weight:650}
 .bar svg{color:var(--accent)}
@@ -20,18 +20,18 @@ small,#diagnostics{color:var(--muted);font-size:14px;line-height:1.45;display:bl
 label,summary{font-size:15px;font-weight:550}
 label{display:block;margin:18px 0 6px}
 label.check{display:flex;gap:9px;align-items:flex-start}
-input,select,button{width:100%;min-width:0;min-height:44px;padding:10px 12px;color:var(--ink);border:1px solid var(--strong);background:var(--panel);border-radius:8px;font:inherit;font-size:16px}
+input,select,button{width:100%;min-width:0;min-height:44px;padding:10px 12px;color:var(--ink);border:1px solid var(--strong);background:var(--field);border-radius:8px;font:inherit;font-size:16px}
 select,button,summary,input[type=range],input[type=checkbox],input[type=file]{cursor:pointer}
 input[type=checkbox]{width:20px;height:20px;min-height:0;margin:1px 0 0;flex:none}
 input[type=range]{padding:0;border:0;background:none}
 input[type=file]{font-size:14px;padding:6px 0;border:0;color:var(--muted)}
-::file-selector-button{border:1px solid var(--strong);border-radius:6px;padding:7px 10px;background:var(--panel);color:var(--ink);cursor:pointer;margin-right:8px;font:inherit}
-:focus-visible,.split:has(input:focus-visible){outline:3px solid #2f7fd0;outline-offset:2px}
+::file-selector-button{border:1px solid var(--strong);border-radius:6px;padding:7px 10px;background:var(--soft);color:var(--ink);cursor:pointer;margin-right:8px;font:inherit}
+:focus-visible,.split:has(input:focus-visible){outline:3px solid var(--accent-light);outline-offset:2px}
 button{font-weight:600;font-size:15px;margin:10px 0 0}
 button:hover:enabled{background:var(--soft)}
 button:disabled{opacity:.55;cursor:not-allowed}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;margin-top:20px;min-height:48px}
-button.primary:hover:enabled{background:var(--accent-dark)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);margin-top:20px;min-height:48px}
+button.primary:hover:enabled{background:var(--accent-light)}
 #intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,48px);align-items:center;margin-bottom:36px}
 .card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
 #steps{list-style:none;display:flex;gap:8px;margin:0 0 16px;padding:0}
@@ -41,9 +41,9 @@ button.primary:hover:enabled{background:var(--accent-dark)}
 #steps button:disabled{opacity:1;background:transparent}
 #steps button:enabled{color:var(--ink);border-color:var(--strong)}
 #steps button[aria-current]{color:var(--accent);border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
-#steps button[aria-current] span{background:var(--accent);color:#fff}
+#steps button[aria-current] span{background:var(--accent);color:var(--on-accent)}
 #studio{display:grid;grid-template-columns:minmax(300px,350px) minmax(0,1fr);align-items:start;gap:20px}
-#drop{border:2px dashed var(--strong);padding:30px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px}
+#drop{border:2px dashed #aa987f;background:#192c40;color:var(--accent);padding:30px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px}
 #drop.over{background:var(--soft);border-color:var(--accent)}
 details{margin:20px 0 0;border-top:1px solid var(--line);padding-top:14px}
 summary{color:var(--accent);padding:4px 0}
@@ -56,12 +56,12 @@ summary+.group{border-top:0;margin-top:4px}
 #status.error{color:var(--error);font-weight:550}
 .panelHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:44px;margin-bottom:14px}
 .switch{display:flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
-.switch button{margin:0;border:0;width:auto;color:var(--muted);font-size:14px;padding:6px 13px;border-radius:7px}
-.switch button[aria-pressed=true],.switch button[aria-pressed=true]:hover{background:var(--accent);color:#fff}
-.split{position:relative;overflow:hidden;border-radius:10px;background:var(--soft);isolation:isolate;user-select:none;-webkit-user-select:none;--split:50%}
+.switch button{margin:0;border:0;background:transparent;width:auto;color:var(--muted);font-size:14px;padding:6px 13px;border-radius:7px}
+.switch button[aria-pressed=true],.switch button[aria-pressed=true]:hover{background:var(--accent);color:var(--on-accent)}
+.split{position:relative;overflow:hidden;border-radius:10px;background:var(--field);isolation:isolate;user-select:none;-webkit-user-select:none;--split:50%}
 .split img{width:100%;display:block;pointer-events:none}
-.placeholder{display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;color:var(--muted)}
-.placeholder svg{width:min(250px,100%);height:auto;color:var(--strong)}
+.placeholder{display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;color:var(--muted);background:radial-gradient(ellipse at center,#1a3047,transparent 72%)}
+.placeholder svg{width:min(250px,100%);height:auto;color:var(--accent)}
 #placeholder{min-height:clamp(280px,38vw,500px)}
 #demoEmpty{min-height:clamp(220px,26vw,330px)}
 #after,#mask,#range,#demoAfter{position:absolute;inset:0;width:100%;height:100%}
@@ -72,7 +72,7 @@ summary+.group{border-top:0;margin-top:4px}
 #demoRange{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
 .divider{position:absolute;inset:0;pointer-events:none}
 .divider:before{content:"";position:absolute;top:0;bottom:0;left:var(--split);transform:translateX(-50%);width:2px;background:#fff;box-shadow:0 0 4px #0009}
-.grip{position:absolute;left:clamp(25px,var(--split),100% - 25px);top:50%;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;background:#fff;color:var(--accent);border-radius:50%;box-shadow:0 2px 8px #0006}
+.grip{position:absolute;left:clamp(25px,var(--split),100% - 25px);top:50%;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);border-radius:50%;box-shadow:0 2px 8px #0006}
 .tag{position:absolute;top:12px;background:#16212fe0;color:#fff;border-radius:6px;padding:4px 10px;font-size:13px;font-weight:600}
 .tag.left{left:12px}.tag.right{right:12px}
 #compareHelp{margin-top:9px;text-align:center}
@@ -82,7 +82,7 @@ summary+.group{border-top:0;margin-top:4px}
 @media(max-width:360px){#steps button{font-size:11.5px}}
 :is(input,select,button)+small{margin-top:6px}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
-</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.0</span></div></header>
+</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.1</span></div></header>
 <main>
 <div id="intro"><div><h1>Présentez vos biens sous leur meilleur jour</h1><p>Retirez les meubles d’une photo ou proposez un aménagement. Les murs, les sols et les équipements fixes visibles sont conservés.</p></div>
 <div><div id="demo" class="split"><div id="demoEmpty" class="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
