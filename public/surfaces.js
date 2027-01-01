@@ -38,7 +38,7 @@ const surfaces=(()=>{
  // Complete short holes in rug silhouettes, extend frayed edges, then
  // follow dark contact shadows only if they rejoin brighter visible floor.
  function contours(bits,rug,blocked,rgb,W,H,strength,floor){
-  const start=bits.slice(),r=Math.max(2,Math.round(H*(.011+.004*strength)));
+  const start=bits.slice(),r=Math.max(1,Math.round(H*(.002+.002*strength)));
   for(let y=Math.floor(H*.4);y<H;y++){
    let prev=-1;
    for(let x=0;x<W;x++){
@@ -61,7 +61,7 @@ const surfaces=(()=>{
    if(!start[k]||blocked[k])continue;
    for(const step of [1,-1,W]){
     if(start[k+step])continue;
-    const max=Math.min(Math.round(H*(.032+strength*.008)),step===1?W-1-x:step===-1?x:H-1-y);
+    const max=Math.min(Math.round(H*(.018+strength*.006)),step===1?W-1-x:step===-1?x:H-1-y);
     let n=1;
     for(;n<=max;n++){
      const j=k+n*step;
@@ -358,5 +358,93 @@ const surfaces=(()=>{
    layer.drawImage(canvas,0,0,source.width,source.height);
   }
  }
- return {stripe,repeat,fit,rebuild,contours,finish,blurScore};
+ // Resolve uncertain pixels by their cheapest path to the interior or
+ // exterior of the object. High contrast edges are expensive to cross.
+ function outline(rgb,alpha,W,H,radius){
+  const N=W*H,fg=new Uint8Array(N),dist=new Uint16Array(N),q=new Int32Array(N);
+  for(let i=0;i<N;i++)fg[i]=alpha[4*i+3]>=128?1:0;
+  // Repair enclosed gaps only. Reapply the fixture exclusion after this step.
+  for(let i=0;i<N;i++){
+   if(fg[i]||dist[i])continue;
+   let head=0,end=1,touches=false;
+   q[0]=i;dist[i]=1;
+   while(head<end){
+    const j=q[head++],x=j%W;
+    if(!x||x===W-1||j<W||j>=N-W)touches=true;
+    for(const k of [x?j-1:-1,x<W-1?j+1:-1,j-W,j+W]){
+     if(k<0||k>=N||dist[k]||fg[k])continue;
+     dist[k]=1;q[end++]=k;
+    }
+   }
+   if(!touches&&end<N*.0025)for(let k=0;k<end;k++)fg[q[k]]=1;
+  }
+  dist.fill(65535);
+  for(let i=0;i<N;i++){
+   if(i%W&&fg[i]!==fg[i-1])dist[i]=dist[i-1]=0;
+   if(i>=W&&fg[i]!==fg[i-W])dist[i]=dist[i-W]=0;
+  }
+  for(let i=0;i<N;i++){
+   if(i%W)dist[i]=Math.min(dist[i],dist[i-1]+1);
+   if(i>=W)dist[i]=Math.min(dist[i],dist[i-W]+1);
+  }
+  const inside=new Float32Array(N),outside=new Float32Array(N);
+  let n=0;
+  for(let i=N-1;i>=0;i--){
+   if(i%W<W-1)dist[i]=Math.min(dist[i],dist[i+1]+1);
+   if(i+W<N)dist[i]=Math.min(dist[i],dist[i+W]+1);
+   if(dist[i]<radius-1)q[n++]=i;
+   inside[i]=fg[i]?0:1e6;outside[i]=fg[i]?1e6:0;
+   // Soft seeds keep narrow legs and leaves that lack a solid core.
+   if(dist[i]<radius-1)(fg[i]?inside:outside)[i]=radius*3-dist[i]*1.8;
+  }
+  function visit(i,j){
+   const a=4*i,b=4*j;
+   const diff=Math.max(Math.abs(rgb[a]-rgb[b]),Math.abs(rgb[a+1]-rgb[b+1]),Math.abs(rgb[a+2]-rgb[b+2]));
+   const cost=1+Math.min(radius*3,Math.max(0,diff-5)*.58);
+   inside[i]=Math.min(inside[i],inside[j]+cost);
+   outside[i]=Math.min(outside[i],outside[j]+cost);
+  }
+  for(let pass=0;pass<2;pass++){
+   for(let p=0;p<n;p++){
+    const i=q[p];
+    if(i%W<W-1)visit(i,i+1);
+    if(i+W<N)visit(i,i+W);
+   }
+   for(let p=n-1;p>=0;p--){
+    const i=q[p];
+    if(i%W)visit(i,i-1);
+    if(i>=W)visit(i,i-W);
+   }
+  }
+  for(let p=0;p<n;p++){
+   const i=q[p],bias=dist[i]*.65;
+   // No hard seed on the same side typically means a fine structure.
+   // Preserve it rather than eroding it into a low-contrast background.
+   if(fg[i]&&inside[i]>=radius*3-dist[i]*1.8-.001){
+    const x=i%W;
+    const core=j=>fg[j]&&dist[j]>=radius-1;
+    if(!(x>=radius&&core(i-radius)||x+radius<W&&core(i+radius)||core(i-radius*W)||core(i+radius*W)))continue;
+   }
+   if(inside[i]+bias<outside[i])fg[i]=1;
+   if(outside[i]+bias<inside[i])fg[i]=0;
+  }
+  for(let i=0;i<N;i++){
+   const a=i*4;
+   alpha[a]=239;alpha[a+1]=66;alpha[a+2]=58;alpha[a+3]=fg[i]*255;
+  }
+ }
+ function refineSelection(canvas,source){
+  const scale=Math.min(1,1536/Math.max(canvas.width,canvas.height));
+  const c=document.createElement("canvas"),g=c.getContext("2d",{willReadFrequently:true});
+  const W=c.width=Math.max(1,Math.round(canvas.width*scale)),H=c.height=Math.max(1,Math.round(canvas.height*scale));
+  g.drawImage(canvas,0,0,W,H);
+  const a=g.getImageData(0,0,W,H);
+  g.drawImage(source,0,0,W,H);
+  outline(g.getImageData(0,0,W,H).data,a.data,W,H,Math.max(3,Math.round(Math.max(W,H)*.009)));
+  g.putImageData(a,0,0);
+  const target=canvas.getContext("2d");
+  target.clearRect(0,0,canvas.width,canvas.height);
+  target.drawImage(c,0,0,canvas.width,canvas.height);
+ }
+ return {outline,refineSelection,stripe,repeat,fit,rebuild,contours,finish,blurScore};
 })();
