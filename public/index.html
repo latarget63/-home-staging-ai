@@ -88,8 +88,9 @@ summary+.group{border-top:0;margin-top:4px}
 #memoryOptions small,#feedbackStatus{display:block;margin:7px 0}
 #localOverlay{position:absolute;inset:0;width:100%;height:100%;opacity:.57;touch-action:none;cursor:crosshair;z-index:5}
 #editLocal [aria-pressed=true]{background:#e8cda2;color:#0b1827}
-#editLocal input{width:100%}
-</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.7</span></div></header>
+#editLocal input[type=range]{width:100%}
+#editLocal input[type=checkbox]{width:1em;flex:0 0 1em;margin:3px 0 0}
+</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.8</span></div></header>
 <main>
 <div id="intro"><div><h1>Présentez vos biens sous leur meilleur jour</h1><p>Retirez les meubles d’une photo ou proposez un aménagement. Les murs, les sols et les équipements fixes visibles sont conservés.</p></div>
 <div><div id="demo" class="split"><div id="demoEmpty" class="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
@@ -163,7 +164,7 @@ summary+.group{border-top:0;margin-top:4px}
 <path opacity=".44" d="M54 163l49-35m-13 35 29-35m-3 35 18-35m15 35v-35m34 35-18-35m46 35-30-35m64 35-49-35M72 136h156M50 147h200"/>
 <path d="M232 119V74a15 15 0 0 1 30 0v59zM247 106V73m0 15-6-5m6-4 5-6"/>
 </svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo d’origine" hidden><img id="after" alt="Image modifiée par IA" hidden><canvas id="mask" hidden></canvas><div id="divider" class="divider" aria-hidden="true" hidden><span class="tag left" id="leftTag">Avant</span><span class="tag right" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo d’origine" aria-describedby="compareHelp" hidden></div><small id="compareHelp">Faites glisser la séparation ou utilisez les flèches du clavier.</small></div>
-</div></main><script src="/fidelity.js?v=3.9"></script><script src="/surfaces.js?v=5.7"></script><script src="/adaptive.js?v=5.5"></script><script src="/erase.js?v=5.0"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
+</div></main><script src="/fidelity.js?v=3.9"></script><script src="/surfaces.js?v=5.8"></script><script src="/adaptive.js?v=5.5"></script><script src="/erase.js?v=5.0"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
 let rawRoom="",fixedRoom="";
 
 let printData=null,roomLayer=null,printRevision=0;
@@ -2375,7 +2376,7 @@ async function detectFurniture(mask,automatic){
    p.putImageData(a,0,0);mask.shield=shield;
    subtractFixtures(u,mask);
   }
-  if(learn&&selected.length)surfaces.refineSelection(union,sourceBitmap);
+  if(learn&&selected.length)surfaces.refineSelection(union,sourceBitmap,selected,floorSelection);
   const pixels=u.getImageData(0,0,union.width,union.height).data;let count=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=128)count++;if(automatic&&!count&&!mask.preview)throw Error("LaMa n’a trouvé aucune zone à reconstruire.");
   if(count/(union.width*union.height)>0.60){ctx.clearRect(0,0,mask.width,mask.height);throw Error(automatic?"La détection couvre trop de surface. Essayez une vue plus dégagée.":"Masque automatique trop étendu : sélection annulée pour protéger la pièce. Utilisez le pinceau.")}const level=mask.learning?.level??0;
   const pad=learn?Math.max(1,Math.round(Math.max(mask.width,mask.height)*(.002+level*.0007))):Math.max(2,Math.round(Math.max(mask.width,mask.height)*(automatic ? .010+level*.003 : refined ? .003 : .006)));

@@ -433,18 +433,103 @@ const surfaces=(()=>{
    alpha[a]=239;alpha[a+1]=66;alpha[a+2]=58;alpha[a+3]=fg[i]*255;
   }
  }
- function refineSelection(canvas,source){
+ // Work on category-specific evidence, never the bounding box of the
+ // whole selection. Fixture masks are subtracted again after this pass.
+ function details(rgb,a,W,H,parts,floor){
+  const N=W*H,kind=new Uint8Array(N);
+  const hit=i=>a[4*i+3]>=128;
+  const add=i=>{a[4*i]=239;a[4*i+1]=66;a[4*i+2]=58;a[4*i+3]=255};
+  const green=i=>rgb[4*i+1];
+  for(const item of parts){
+   const label=item.label.split(",")[0].trim().toLowerCase();
+   const bit=/^(television|tv|monitor|screen|tv-merged|crt screen|television receiver)$/.test(label)?1:
+    /^(plant|flower|potted plant)$/.test(label)?2:
+    /^(sofa|couch|armchair|bed|bench)$/.test(label)?4:
+    /^(pot|flowerpot)$/.test(label)?8:0;
+   if(!bit)continue;
+   for(let i=0;i<N;i++)if(read(item.mask,i%W,Math.floor(i/W),W,H))kind[i]|=bit;
+  }
+  // Fill narrow interruptions in a screen only when bounded on both
+  // axes by the same class. Reflections can otherwise look like a window.
+  const horizontal=new Uint8Array(N);
+  for(let y=0;y<H;y++){
+   let prev=-1;
+   for(let x=0;x<W;x++){
+    const i=y*W+x;
+    if(!(kind[i]&1)||!hit(i))continue;
+    if(prev>=0&&x-prev<W*.055)horizontal.fill(1,y*W+prev+1,i);
+    prev=x;
+   }
+  }
+  for(let x=0;x<W;x++){
+   let prev=-1;
+   for(let y=0;y<H;y++){
+    const i=y*W+x;
+    if(!(kind[i]&1)||!hit(i))continue;
+    if(prev>=0&&y-prev<H*.20)for(let t=prev+1;t<y;t++)if(horizontal[t*W+x])add(t*W+x);
+    prev=y;
+   }
+  }
+  // Grow connected green foliage only near classified leaves.
+  const queue=new Int32Array(N);
+  let head=0,end=0;
+  for(let i=0;i<N;i++)if(kind[i]&2&&hit(i))queue[end++]=i;
+  for(let d=0;d<Math.round(Math.min(W,H)*.036)&&head<end;d++){
+   const stop=end;
+   while(head<stop){
+    const i=queue[head++],x=i%W;
+    for(const j of [x?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){
+     if(j<0||j>=N||kind[j]&2)continue;
+     const g=green(j);
+     if(g<24||g<rgb[4*j]+2||g<rgb[4*j+2]+9||Math.abs(g-green(i))>68)continue;
+     kind[j]|=2;add(j);queue[end++]=j;
+    }
+   }
+  }
+  const span=Math.max(3,Math.round(W*.009));
+  for(let x=span;x<W-span;x++){
+   let leaf=-1,seat=-1;
+   for(let y=0;y<H;y++){
+    const i=y*W+x;
+    if(kind[i]&2)leaf=y;
+    if(kind[i]&4)seat=y;
+    if(kind[i]&8&&leaf>=0&&y-leaf<H*.14){
+     // A thin dark stem should continue from foliage to a detected pot.
+     let count=0;
+     const stem=j=>green(j)+12<Math.min(green(j-span),green(j+span));
+     for(let t=leaf+1;t<y;t++)if(stem(t*W+x))count++;
+     if(count>(y-leaf)*.62)for(let t=leaf+1;t<y;t++)if(stem(t*W+x))add(t*W+x);
+     leaf=-1;
+    }
+   }
+   if(!floor||seat<H*.48||seat>=H-6)continue;
+   let y=seat+1;
+   while(y<H&&hit(y*W+x)&&y-seat<H*.05)y++;
+   if(y>=H||!read(floor,x,y,W,H))continue;
+   const dark=green(y*W+x);
+   let t=y;
+   while(t<H&&t-y<H*.085&&!hit(t*W+x)&&read(floor,x,t,W,H)){
+    if(green(t*W+x)>dark+65)break;
+    t++;
+   }
+   if(t>=H||hit(t*W+x)||!read(floor,x,t,W,H)||green(t*W+x)<=dark+65)continue;
+   for(let v=y;v<t;v++)add(v*W+x);
+  }
+ }
+ function refineSelection(canvas,source,parts=[],floor=null){
   const scale=Math.min(1,1536/Math.max(canvas.width,canvas.height));
   const c=document.createElement("canvas"),g=c.getContext("2d",{willReadFrequently:true});
   const W=c.width=Math.max(1,Math.round(canvas.width*scale)),H=c.height=Math.max(1,Math.round(canvas.height*scale));
   g.drawImage(canvas,0,0,W,H);
   const a=g.getImageData(0,0,W,H);
   g.drawImage(source,0,0,W,H);
-  outline(g.getImageData(0,0,W,H).data,a.data,W,H,Math.max(3,Math.round(Math.max(W,H)*.009)));
+  const rgb=g.getImageData(0,0,W,H).data;
+  outline(rgb,a.data,W,H,Math.max(3,Math.round(Math.max(W,H)*.009)));
+  details(rgb,a.data,W,H,parts,floor);
   g.putImageData(a,0,0);
   const target=canvas.getContext("2d");
   target.clearRect(0,0,canvas.width,canvas.height);
   target.drawImage(c,0,0,canvas.width,canvas.height);
  }
- return {outline,refineSelection,stripe,repeat,fit,rebuild,contours,finish,blurScore};
+ return {details,outline,refineSelection,stripe,repeat,fit,rebuild,contours,finish,blurScore};
 })();
