@@ -42,7 +42,7 @@ const adaptive=(()=>{
   el("learning").hidden=!current;
   if(!current)return;
   for(const b of el("learning").querySelectorAll("[data-rate]"))b.setAttribute("aria-pressed",b.dataset.rate===current.rating);
-  el("feedbackStatus").textContent=({ok:"Réglages validés pour les pièces similaires.",miss:"La prochaine tentative élargira la sélection.",excess:"La prochaine tentative réduira la sélection.",blur:"La prochaine tentative limitera les aplats de couleur."})[current.rating]||"Votre avis guidera les prochains essais.";
+  el("feedbackStatus").textContent=({ok:"Réglages validés pour les pièces similaires.",miss:"La prochaine tentative élargira la sélection.",excess:"La prochaine tentative réduira la sélection.",blur:"La prochaine tentative renforcera la texture du sol et limitera les aplats."})[current.rating]||"Votre avis guidera les prochains essais.";
  }
  function profile(selection,kind,segments,coverage){
   const area=re=>Math.min(1,segments.reduce((n,o)=>n+(re.test(o.label.split(",")[0].trim().toLowerCase())?coverage(o)||0:0),0));
@@ -56,13 +56,20 @@ const adaptive=(()=>{
   if(previous?.rating==="miss")level=Math.min(2,level+1);
   if(previous?.rating==="excess")level=Math.max(-1,level-1);
   const soft=previous?.rating==="blur"||!!previous?.soft;
-  selection.learning={group,vector,level,soft,reused:!!previous};
+  const good=similar.slice().reverse().find(t=>t.rating==="ok"&&t.recipe);
+  const recipe=previous?.recipe||good?.recipe||{};
+  const bounded=(n,f,min,max)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):f;
+  const texture=bounded(bounded(recipe.texture,1,.65,1.65)+(previous?.rating==="blur" ? .23 : 0),1,.65,1.65);
+  const blend=bounded(bounded(recipe.blend,.82,.45,.95)+(previous?.rating==="blur"?-.1:0),.82,.45,.95);
+  const fringe=bounded(bounded(recipe.fringe,1,0,3)+(previous?.rating==="miss"?1:previous?.rating==="excess"?-1:0),1,0,3);
+  selection.learning={group,vector,level,soft,texture,blend,fringe,reused:!!previous};
  }
  function record(selection,ms){
   current=null;
   if(state.enabled&&selection?.learning){
    const {group,vector,level,soft}=selection.learning;
-   current={group,vector,level,soft,ms:Math.round(ms),coverage:selection.coverage,warning:!!selection.review,residuals:selection.residuals||[],views:selection.views||0,passes:selection.twoPass?2:1,at:Date.now(),rating:""};
+   const {texture,blend,fringe}=selection.learning;
+   current={group,vector,level,soft,recipe:{texture,blend,fringe},blur:!!selection.blur,ms:Math.round(ms),coverage:selection.coverage,warning:!!selection.review,residuals:selection.residuals||[],views:selection.views||0,passes:selection.twoPass?2:1,at:Date.now(),rating:""};
    state.history.push(current);state.history=state.history.slice(-limit);save();
   }
   display();
