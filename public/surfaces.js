@@ -1,0 +1,230 @@
+// Local surface completion for generic living rooms. All measurements are
+// derived from the current input. Never learn colours or pixel coordinates.
+const surfaces=(()=>{
+ const clip=(v,l=0,h=1)=>Math.max(l,Math.min(h,v));
+ const median=a=>a.sort((x,y)=>x-y)[Math.floor(a.length/2)];
+ const read=(m,x,y,W,H)=>m&&m.data[(Math.floor(y*m.height/H)*m.width+Math.floor(x*m.width/W))*m.channels]>=128;
+
+ // Estimate the dominant baseboard on each side independently. Restrict
+ // each fit to the region supported by a continuous run of visible edges.
+ function fit(points,W,H){
+  const models=[],tol=Math.max(2,H*.006);
+  let rest=points;
+  for(let pass=0;pass<2&&rest.length>=10;pass++){
+   let best=[];
+   const stride=Math.max(1,Math.ceil(rest.length/35));
+   for(let i=0;i<rest.length;i+=stride)for(let j=i+stride;j<rest.length;j+=stride){
+    const p=rest[i],q=rest[j];
+    if(q.x-p.x<W*.055)continue;
+    const a=(q.y-p.y)/(q.x-p.x);
+    if(Math.abs(a)>.85)continue;
+    const inliers=rest.filter(t=>Math.abs(t.y-p.y-a*(t.x-p.x))<=tol);
+    if(inliers.length>best.length)best=inliers;
+   }
+   if(best.length<10)break;
+   const lo=best[0].x,hi=best.at(-1).x;
+   if(hi-lo<W*.07)break;
+   const mean=f=>best.reduce((s,p)=>s+f(p),0)/best.length;
+   const x=mean(p=>p.x),y=mean(p=>p.y);
+   const slope=mean(p=>(p.x-x)*(p.y-y))/mean(p=>(p.x-x)**2);
+   const reach=Math.min(W*.48,(hi-lo)*3.2);
+   models.push({lo,hi,reach,points:best,line:u=>y+(u-x)*slope});
+   const covered=new Set(best);
+   rest=rest.filter(p=>!covered.has(p));
+  }
+  return models;
+ }
+
+ // Complete short holes in rug silhouettes, extend frayed edges, then
+ // follow dark contact shadows only if they rejoin brighter visible floor.
+ function contours(bits,rug,blocked,rgb,W,H,strength,floor){
+  const start=bits.slice(),r=Math.max(2,Math.round(H*(.011+.004*strength)));
+  for(let y=Math.floor(H*.4);y<H;y++){
+   let prev=-1;
+   for(let x=0;x<W;x++){
+    const i=y*W+x;
+    if(blocked[i]){prev=-1;continue}
+    if(!rug[i])continue;
+    if(prev>=0&&x-prev<W*.14)bits.fill(255,y*W+prev,i);
+    prev=x;
+    if(x>0&&x<W-1&&y<H-1&&rug[i-1]&&rug[i+1]&&rug[i-W]&&rug[i+W])continue;
+    for(let d=-r;d<=r;d++)for(let u=-r;u<=r;u++){
+     const j=i+d*W+u;
+     if(x+u<0||x+u>=W||y+d<0||y+d>=H||blocked[j]||u*u+d*d>r*r)continue;
+     if(read(floor,x+u,y+d,W,H)||rug[j])bits[j]=255;
+    }
+   }
+  }
+  if(!floor)return;
+  for(let y=Math.floor(H*.45);y<H-2;y++)for(let x=1;x<W-1;x++){
+   const k=y*W+x;
+   if(!start[k]||blocked[k])continue;
+   for(const step of [1,-1,W]){
+    if(start[k+step])continue;
+    const max=Math.min(Math.round(H*(.032+strength*.008)),step===1?W-1-x:step===-1?x:H-1-y);
+    let n=1;
+    for(;n<=max;n++){
+     const j=k+n*step;
+     if(start[j]||blocked[j]||!read(floor,j%W,Math.floor(j/W),W,H))break;
+    }
+    if(n<5)continue;
+    const bright=rgb[4*(k+(n-1)*step)+1];
+    if(bright-rgb[4*(k+step)+1]<15)continue;
+    for(let j=1;j<n-1;j++){
+     const i=k+j*step;
+     if(rgb[4*i+1]>bright-6)break;
+     bits[i]=255;
+    }
+   }
+  }
+ }
+
+ function rebuild(src,out,mask,W,H,wall,floor,settings,tiles){
+  const N=W*H,visible=new Uint8Array(N),points=[],rows=[];
+  const base=Math.max(4,Math.round(H*.018)),step=Math.max(1,Math.round(W/360));
+  const channel=(x,y)=>src[(y*W+x)*4+1];
+  for(let i=0;i<N;i++){
+   if(mask[i*4+3]>8)continue;
+   const x=i%W,y=Math.floor(i/W);
+   visible[i]=read(floor,x,y,W,H)?2:read(wall,x,y,W,H)?1:0;
+  }
+  for(let x=0;x<W;x+=step){
+   for(let y=Math.floor(.39*H);y<H-base;y++){
+    if(visible[y*W+x]!==2||visible[(y+base)*W+x]!==2)continue;
+    if(visible[(y-2*base)*W+x]!==1)break;
+    let edge=y,peak=5;
+    for(let t=y-base;t<y+base;t++){
+     if(!visible[(t-2)*W+x]||!visible[(t+2)*W+x])continue;
+     const v=Math.abs(channel(x,t+2)-channel(x,t-2))-.6*Math.abs(t-y);
+     if(v>peak){edge=t;peak=v}
+    }
+    if(peak>8)points.push({x,y:edge});
+    break;
+   }
+  }
+  const lines=fit(points,W,H);
+  for(const l of lines){
+   l.profile=[];
+   for(let t=-base;t<=2;t++){
+    const donors=l.points.filter(p=>visible[(p.y+t)*W+p.x]);
+    if(donors.length<6)continue;
+    l.profile[t+base]=[0,1,2].map(c=>median(donors.map(p=>src[4*((p.y+t)*W+p.x)+c])));
+   }
+  }
+  // Choose strips with real texture. Discard clipped highlights, dark
+  // occluders and short discontinuous patches along the photo edges.
+  const floorTop=[];
+  for(let y=Math.floor(H*.43);y<H;y++){
+   let n=0,best=0;
+   for(let x=0;x<W;x++){
+    const v=channel(x,y);
+    n=visible[y*W+x]===2&&v>32&&v<249?n+1:0;
+    if(n>=Math.max(20,W*.042)&&n>best){rows[y]={x:x-n+1,n,y};best=n}
+   }
+   if(rows[y])floorTop.push(y);
+  }
+  const far=floorTop.length>8?floorTop[Math.floor(floorTop.length*.06)]:H;
+  const horizon=Math.max(.2*H,far-.32*H);
+  const texture=settings.texture,blend=settings.blend;
+  let walls=0,boards=0,ground=0;
+  const put=(k,c,value,a)=>{out[4*k+c]+=a*(value-out[4*k+c])};
+  for(let x=0;x<W;x++){
+   const candidates=lines.filter(l=>x>=l.lo-l.reach&&x<=l.hi+l.reach);
+   const model=candidates.sort((a,b)=>b.line(x)-a.line(x))[0];
+   const edge=model?Math.round(model.line(x)):H;
+   if(!model||edge<H*.39||edge>H-3)continue;
+   const distance=Math.max(model.lo-x,x-model.hi,0);
+   const confidence=clip((model.reach-distance)/(W*.05));
+   // Sample only flat wall stretches above a gap. Estimate the vertical
+   // illumination gradient from two patches rather than a constant fill.
+   let start=-1;
+   for(let y=Math.floor(H*.12);y<H;y++){
+    const k=y*W+x;
+    if(mask[4*k+3]<128){start=-1;continue}
+    if(start<0)start=y;
+    if(y<edge-base){
+     if(y!==start)continue;
+     const samples=[[],[]];
+     for(let dx=-14;dx<=14;dx+=2)for(let t=3;t<base*3;t+=2){
+      if(x+dx<0||x+dx>=W||y<t)continue;
+      const j=k-t*W+dx;
+      if(visible[j]===1)samples[+(t>base*1.5)].push(j);
+     }
+     if(samples.some(a=>a.length<9))continue;
+     const colors=samples.map(a=>[0,1,2].map(c=>median(a.map(j=>src[4*j+c]))));
+     if(samples.some((a,i)=>median(a.map(j=>Math.abs(src[4*j+1]-colors[i][1])))>7))continue;
+     for(let t=y;t<edge-base&&mask[4*(t*W+x)+3]>=128;t++){
+      const j=t*W+x;
+      for(let c=0;c<3;c++){
+       const slope=clip((colors[0][c]-colors[1][c])/(base*1.5),-.035,.03);
+       const value=colors[0][c]+slope*(t-y);
+       put(j,c,value,confidence*blend*clip((t-y)/12)*clip(Math.min(samples[0].length,samples[1].length)/(base*7)));
+      }
+      walls++;
+     }
+    }else if(y<=edge+2){
+     const profile=model.profile[y-edge+base];
+     if(!profile)continue;
+     for(let c=0;c<3;c++)put(k,c,profile[c],confidence*.97);
+     boards++;
+    }else if(!tiles&&y>=far&&rows[y]){
+     const row=rows[y],span=row.n-10;
+     // Wrap a projected strip in mirror pairs. Perspective changes the
+     // period with depth while the original order of the rows is retained.
+     const pitch=Math.max(6,Math.min(span,Math.round((y-horizon)*.32)));
+     const phase=(x-W/2)/(y-horizon)/.32;
+     const u=Math.abs(((phase%2+2)%2)-1);
+     const sx=row.x+5+Math.round(u*(pitch-1));
+     const q=y*W+sx;
+     for(let c=0;c<3;c++){
+      let avg=0;
+      for(let dx=-5;dx<=5;dx++)avg+=src[(q+dx)*4+c]/11;
+      const grain=clip(src[q*4+c]-avg,-23,23);
+      const old=out[4*k+c];
+      const tone=old;
+      const value=tone+clip(grain,-9,9)*texture;
+      put(k,c,value,confidence*clip((y-edge)/12)*clip((y-far)/12)*.85);
+     }
+     ground++;
+    }
+   }
+  }
+  return {walls,boards,ground};
+ }
+ function blurScore(out,mask,W,H){
+  let checked=0,flat=0;
+  const radius=Math.max(10,Math.round(W*.025));
+  for(let y=Math.floor(H*.65);y+radius<H;y+=radius){
+   for(let x=0;x+radius<W;x+=radius){
+    let n=0,detail=0;
+    for(let v=y+1;v<y+radius;v++)for(let u=x+1;u<x+radius;u++){
+     const i=4*(v*W+u);
+     if(mask[i+3]<128)continue;
+     n++;detail+=Math.abs(4*out[i+1]-out[i-3]-out[i+5]-out[i+1-W*4]-out[i+1+W*4]);
+    }
+    if(n<radius*radius*.7)continue;
+    checked++;if(detail/n<2.1)flat++;
+   }
+  }
+  return checked>=5&&flat>checked*.28;
+ }
+ function finish(layer,source,selection,floor){
+  const scale=Math.min(1,1200/Math.max(source.width,source.height));
+  const canvas=document.createElement("canvas"),g=canvas.getContext("2d",{willReadFrequently:true});
+  const W=canvas.width=Math.round(source.width*scale),H=canvas.height=Math.round(source.height*scale);
+  if(W<160||H<140)return;
+  const frame=image=>{g.clearRect(0,0,W,H);g.drawImage(image,0,0,W,H);return g.getImageData(0,0,W,H)};
+  const src=frame(source).data,mask=frame(selection).data,result=frame(layer.canvas);
+  const stats=rebuild(src,result.data,mask,W,H,selection.wall,floor,selection.learning,selection.joints);
+  selection.surfaces=stats;
+  if(blurScore(result.data,mask,W,H)){
+   selection.review=(selection.review||"")+" Vérifiez la netteté du sol.";
+   selection.blur=true;
+  }
+  if(stats.walls+stats.boards+stats.ground){
+   g.putImageData(result,0,0);
+   layer.drawImage(canvas,0,0,source.width,source.height);
+  }
+ }
+ return {fit,rebuild,contours,finish,blurScore};
+})();
