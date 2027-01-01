@@ -119,6 +119,13 @@ const surfaces=(()=>{
    const model=candidates.sort((a,b)=>b.line(x)-a.line(x))[0];
    const edge=model?Math.round(model.line(x)):H;
    if(!model||edge<H*.39||edge>H-3)continue;
+   // Require real wall/floor contacts on both sides of the gap.
+   let left=-1,right=W;
+   for(const p of model.points){
+    if(p.x<=x)left=p.x;
+    if(p.x>=x){right=p.x;break}
+   }
+   if(left<0||right===W||right-left>W*.38)continue;
    const distance=Math.max(model.lo-x,x-model.hi,0);
    const confidence=clip(1-distance/model.reach);
    // Sample only flat wall stretches above a gap. Estimate the vertical
@@ -150,7 +157,7 @@ const surfaces=(()=>{
      }
     }else if(y<=edge+2){
      // Do not draw a floating baseboard over a fragmented object.
-     if(distance>W*.04&&(!mask[4*((edge-base-3)*W+x)+3]||edge+base>=H||!mask[4*((edge+base)*W+x)+3]))continue;
+     if(right-left>W*.04&&(!mask[4*((edge-base-3)*W+x)+3]||edge+base>=H||!mask[4*((edge+base)*W+x)+3]))continue;
      const profile=model.profile[y-edge+base];
      if(!profile)continue;
      for(let c=0;c<3;c++)put(k,c,profile[c],confidence*.97);
@@ -299,6 +306,32 @@ const surfaces=(()=>{
   }
   return changed;
  }
+ // Flag long, newly introduced dark strips in a reconstructed surface.
+ function stripe(rgb,mask,W,H){
+  const reach=Math.max(6,Math.round(H*.018)),step=Math.max(1,Math.round(W/480));
+  const points=[];
+  for(let x=0;x<W;x+=step)for(let y=Math.floor(H*.46);y<H-reach;y+=2){
+   const i=(y*W+x)*4;
+   if(mask[i+3]<160)continue;
+   const v=rgb[i+1];
+   if(Math.min(rgb[i+1-reach*W*4],rgb[i+1+reach*W*4])-v>28)points.push([x,y]);
+  }
+  if(points.length<W*.23/step)return false;
+  const bins=new Int32Array(H+W+10),last=bins.slice(),start=bins.slice();
+  for(let k=-15;k<=15;k++){
+   bins.fill(0);last.fill(-1);
+   const slope=k*.025;
+   for(const [x,y] of points){
+    const b=Math.round((y-slope*x+W*.4)/4);
+    if(last[b]===x)continue;
+    if(last[b]===-1||x-last[b]>step*4){start[b]=x;bins[b]=0}
+    last[b]=x;bins[b]++;
+    if(x-start[b]>W*.32&&bins[b]*step>(x-start[b])*.8)return true;
+   }
+
+  }
+  return false;
+ }
  function finish(layer,source,selection,floor){
   const scale=Math.min(1,1200/Math.max(source.width,source.height));
   const canvas=document.createElement("canvas"),g=canvas.getContext("2d",{willReadFrequently:true});
@@ -306,7 +339,14 @@ const surfaces=(()=>{
   if(W<160||H<140)return;
   const frame=image=>{g.clearRect(0,0,W,H);g.drawImage(image,0,0,W,H);return g.getImageData(0,0,W,H)};
   const src=frame(source).data,mask=frame(selection).data,result=frame(layer.canvas);
+  const raw=result.data.slice();
   const stats=rebuild(src,result.data,mask,W,H,selection.wall,floor,selection.learning,false);
+  if(stripe(result.data,mask,W,H)){
+   if(!stripe(raw,mask,W,H)){
+    result.data.set(raw);
+    stats.walls=stats.boards=stats.ground=0;
+   }else selection.review=(selection.review||"")+" Vérifiez la ligne entre le mur et le sol.";
+  }
   stats.pattern=stats.ground;
   selection.surfaces=stats;
   if(blurScore(result.data,mask,W,H)){
@@ -318,5 +358,5 @@ const surfaces=(()=>{
    layer.drawImage(canvas,0,0,source.width,source.height);
   }
  }
- return {repeat,fit,rebuild,contours,finish,blurScore};
+ return {stripe,repeat,fit,rebuild,contours,finish,blurScore};
 })();
