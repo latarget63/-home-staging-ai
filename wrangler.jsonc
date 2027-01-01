@@ -8,5 +8,16 @@
   },
   "ai": {
     "binding": "AI"
-  }
+  },
+  // Budget quotidien FLUX, en unités (4B : 1 unité, 9B : 13 unités).
+  "vars": {
+    "FLUX_DAILY_BUDGET": "200"
+  },
+  // Compteur du budget. Ajoutez ici "database_id" après avoir créé la base (voir DEPLOY.md).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "home-staging-budget"
+    }
+  ]
 }

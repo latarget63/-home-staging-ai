@@ -1,21 +1,68 @@
-const modes={empty:"Remove the bed, tables, chairs, cabinets, television, rugs and other movable furniture and clutter wherever present. Keep curtains and fixed decoration.",curtains:"Remove all movable furniture, rugs and clutter but retain curtains and blinds.",declutter:"Keep large furniture and remove small objects and clutter.",stage:"Furnish this room with tasteful contemporary neutral furniture."};
-export default {async fetch(req,env){const u=new URL(req.url);if(u.pathname==="/lama-model/lama_512_int8.onnx"){if(req.method!=="GET")return new Response("Method not allowed",{status:405});try{const r=await fetch("https://huggingface.co/g-ronimo/lama/resolve/main/lama_512_int8.onnx");if(!r.ok)return new Response("Model unavailable",{status:r.status});return new Response(r.body,{headers:{"Content-Type":"application/octet-stream","Cache-Control":"public,max-age=86400"}})}catch(e){return new Response("Model download failed",{status:502})}}if(u.pathname.startsWith("/model-files/Xenova/owlvit-base-patch32/")){const prefix="/model-files/Xenova/owlvit-base-patch32/resolve/main/";const file=u.pathname.slice(prefix.length);if(req.method!=="GET"||!u.pathname.startsWith(prefix)||!["config.json","preprocessor_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","merges.txt","vocab.json","onnx/model_quantized.onnx","onnx/model_quantized.onnx_data"].includes(file))return new Response("Not found",{status:404});const r=await fetch("https://huggingface.co/Xenova/owlvit-base-patch32/resolve/main/"+file);return new Response(r.body,{status:r.status,headers:{"Content-Type":r.headers.get("Content-Type")||"application/octet-stream","Cache-Control":"public,max-age=86400"}})}if(u.pathname.startsWith("/model-files/Xenova/sam-vit-base/")){const prefix="/model-files/Xenova/sam-vit-base/resolve/e3c2fb674505d8153f119fcfb17f4308cd792796/";const file=u.pathname.slice(prefix.length);if(req.method!=="GET"||!u.pathname.startsWith(prefix)||!["config.json","preprocessor_config.json","onnx/vision_encoder_quantized.onnx","onnx/prompt_encoder_mask_decoder_quantized.onnx"].includes(file))return new Response("Not found",{status:404});try{const upstream=await fetch("https://huggingface.co/Xenova/sam-vit-base/resolve/e3c2fb674505d8153f119fcfb17f4308cd792796/"+file,{redirect:"follow"});if(!upstream.ok)return new Response("Hugging Face HTTP "+upstream.status,{status:upstream.status});return new Response(upstream.body,{headers:{"Content-Type":file.endsWith(".json")?"application/json":"application/octet-stream","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}})}catch(e){return new Response("Model download failed",{status:502})}}if(u.pathname.startsWith("/model-files/")){const prefix="/model-files/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/";const file=u.pathname.slice(prefix.length);if(req.method!=="GET"||!u.pathname.startsWith(prefix)||!["config.json","preprocessor_config.json","onnx/model.onnx"].includes(file))return new Response("Not found",{status:404});try{const upstream=await fetch("https://huggingface.co/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/"+file,{redirect:"follow"});if(!upstream.ok)return new Response("Hugging Face HTTP "+upstream.status,{status:upstream.status});return new Response(upstream.body,{headers:{"Content-Type":file.endsWith(".json")?"application/json":"application/octet-stream","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}})}catch(e){return new Response("Model download failed",{status:502})}}if(u.pathname!=="/api/edit")return env.ASSETS.fetch(req);if(req.method!=="POST")return new Response("Method not allowed",{status:405});if(!env.APP_PASSWORD)return Response.json({error:"Configurer APP_PASSWORD dans Cloudflare."},{status:503});if(req.headers.get("Authorization")!=="Bearer "+env.APP_PASSWORD)return Response.json({error:"Mot de passe incorrect."},{status:401});try{if(Number(req.headers.get("content-length"))>3100000)return new Response("Image trop grande",{status:413});const f=await req.formData(),image=f.get("image"),mode=f.get("mode"),w=Number(f.get("width")),h=Number(f.get("height"));if(!(image instanceof File)||image.size>1000000||!["image/jpeg","image/png"].includes(image.type)||!Object.hasOwn(modes,mode)||![w,h].every(n=>Number.isInteger(n)&&n>=256&&n<=1024&&n%32===0))return Response.json({error:"Image ou paramètres invalides."},{status:400});const engine=f.get("engine")??"flux";
-if(!["flux","quality"].includes(engine))return Response.json({error:"Moteur inconnu."},{status:400});
-const empty=["empty","curtains"].includes(mode);
-const form=new FormData();form.append("input_image_0",image,"room.jpg");
-let prompt=empty ? `Edit image 0 into a photograph of the same room after move-out, with fixed installations intact. Never change upper or lower fitted cupboards, under-sink units, drawer fronts, seams, hinges, handles, backsplash tiles or decorative borders, ceramic glass cooktop, built-in oven, ceiling pendants and their cords, sconces, smoke detectors, switches or outlets. Match their exact count, position, shape, material and color. Reconstruct only newly exposed surfaces. Remove every movable item, even partial objects at the edges and in the foreground. Remove beds and headboards, bedding, chairs, tables, standalone cabinets and shelves, sofas, desks, computers, TV, freestanding floor and table lamps, portable countertop appliances, loose rugs, plants, towels, personal items, wall art, picture frames, removable wall ornaments and all clutter. Clear counters, sinks, tubs and shelves of small items. Remove their reflections and cast shadows. Expose the floor wherever movable objects stood. Keep curtains, sheers, rods and blinds intact. Preserve wallpaper and printed murals including their original colors, continuing the artwork down to the baseboard where hidden. Keep all permanent fittings in their exact positions, including tubs, shower enclosures, toilets, taps, sinks, fitted vanities and bathroom mirrors, radiators, built-in storage, fitted kitchen units, worktops, integrated appliances and fixed islands.` : modes[mode];
-prompt+=" Preserve image 0 framing edge to edge, camera position, perspective, room proportions, doors and handles, windows, ceiling, vents, baseboards, fixed wall finishes, existing lettering, daylight and white balance. Extend visible floorboards or tiles seamlessly with exactly the original direction, spacing, grain, color and sheen. Preserve daylight reflections. Photorealistic real estate photo.";
-let index=1;
-for(const key of ["reference","guide"]){
- const extra=f.get(key);
- if(extra===null)continue;
- if(!(extra instanceof File)||!extra.size||extra.size>1000000||extra.type!=="image/jpeg"||
-    (key==="reference"?!empty:f.get("targeted")!=="yes"))
-   return Response.json({error:"Image complémentaire invalide."},{status:400});
- form.append("input_image_"+index,extra,key+".jpg");
- prompt+=key==="guide" ? " Image "+index+" is an annotation of image 0. Edit the areas marked with red overlay, including shadows. Output a clean photograph without annotations. Keep original red details outside the marks." :
- " Image "+index+" shows the same room empty. Use it as guidance for the hidden surfaces only. Follow image 0 for all visible details and geometry.";
- index++;
+import {ENGINES,readBudget,withBudget} from "./server/budget.js";
+import {authorize} from "./server/auth.js";
+import {imageSize} from "./server/image-size.js";
+
+const STAGE="Furnish this room with tasteful contemporary neutral furniture. Preserve image 0 framing edge to edge, camera position, perspective, room proportions, doors and handles, windows, ceiling, vents, baseboards, fixed wall finishes, existing lettering, daylight and white balance. Keep the visible floor in its original direction, spacing, grain, color and sheen. Photorealistic real estate photo.";
+const ERASE="Image 0 is a close crop of a real estate photo. Image 1 is the same crop where one item is covered with a red overlay. Edit image 0: remove the item under the red overlay completely, with its legs, cast shadow and reflection, and show the wall, baseboard and floor that were hidden behind it. Continue the surrounding surfaces with exactly their direction, spacing, grain, color, sheen and lighting. Do not add any object, furniture, rug, text or decoration. Everything outside the red overlay stays exactly as in image 0: same framing edge to edge, perspective, objects, fixtures, curtains, doors, windows, outlets and white balance. Never show the red overlay. Photorealistic photograph.";
+const REFERENCE=" Image 2 shows the same room empty. Use it only as guidance for the hidden surfaces.";
+// Cloudflare: "All input images must be smaller than 512x512."
+const MAX_INPUT=511;
+const fail=(error,status,extra={})=>Response.json({error,...extra},{status,headers:{"Cache-Control":"no-store"}});
+
+async function checkImage(file){
+ if(!(file instanceof File)||!file.size||file.size>1000000)return false;
+ const size=imageSize(new Uint8Array(await file.arrayBuffer()));
+ return !!size&&size.width>0&&size.height>0&&size.width<=MAX_INPUT&&size.height<=MAX_INPUT;
 }
-form.append("prompt",prompt);
-form.append("width",String(w));form.append("height",String(h));const body=new Response(form);const result=await env.AI.run(engine==="quality"?"@cf/black-forest-labs/flux-2-klein-9b":"@cf/black-forest-labs/flux-2-klein-4b",{multipart:{body:body.body,contentType:body.headers.get("content-type")}});if(!result.image)throw Error("No image");return Response.json({image:result.image},{headers:{"Cache-Control":"no-store"}})}catch(e){return Response.json({error:"Génération impossible : quota ou service IA indisponible. "+String(e.message||"").slice(0,200)},{status:502})}}};
+
+// Every FLUX call goes through this function: password, validation, then an
+// atomic budget reservation, and only then the model.
+async function flux(req,env,erase){
+ if(req.method!=="POST")return fail("Méthode non autorisée.",405);
+ const denied=await authorize(req,env);
+ if(denied)return fail(...denied);
+ if(Number(req.headers.get("content-length"))>3100000)return fail("Image trop volumineuse.",413);
+ let f;
+ try{f=await req.formData()}catch{return fail("Requête illisible.",400)}
+ const engine=f.get("engine")??"flux";
+ if(!Object.hasOwn(ENGINES,engine))return fail("Moteur inconnu.",400);
+ const width=Number(f.get("width")),height=Number(f.get("height"));
+ if(![width,height].every(n=>Number.isInteger(n)&&n>=256&&n<=1024&&n%32===0))return fail("Dimensions de sortie invalides.",400);
+ const images=[f.get("image")];
+ if(erase)images.push(f.get("guide"));
+ const reference=f.get("reference");
+ if(erase&&reference!==null)images.push(reference);
+ for(const image of images)if(!await checkImage(image))return fail("Image invalide : JPEG ou PNG de moins de 512 × 512 px attendu.",400);
+ const form=new FormData();
+ images.forEach((image,i)=>form.append("input_image_"+i,image,"image-"+i));
+ form.append("prompt",erase?ERASE+(images.length>2?REFERENCE:""):STAGE);
+ form.append("width",String(width));form.append("height",String(height));
+ return withBudget(env,engine,fail,async model=>{
+  const body=new Response(form);
+  return env.AI.run(model,{multipart:{body:body.body,contentType:body.headers.get("content-type")}});
+ });
+}
+
+async function budget(req,env){
+ if(req.method!=="GET")return fail("Méthode non autorisée.",405);
+ const denied=await authorize(req,env);
+ if(denied)return fail(...denied);
+ return readBudget(env,fail);
+}
+
+async function models(req,u){
+ if(u.pathname==="/lama-model/lama_512_int8.onnx"){if(req.method!=="GET")return new Response("Method not allowed",{status:405});try{const r=await fetch("https://huggingface.co/g-ronimo/lama/resolve/main/lama_512_int8.onnx");if(!r.ok)return new Response("Model unavailable",{status:r.status});return new Response(r.body,{headers:{"Content-Type":"application/octet-stream","Cache-Control":"public,max-age=86400"}})}catch(e){return new Response("Model download failed",{status:502})}}
+ if(u.pathname.startsWith("/model-files/Xenova/owlvit-base-patch32/")){const prefix="/model-files/Xenova/owlvit-base-patch32/resolve/main/";const file=u.pathname.slice(prefix.length);if(req.method!=="GET"||!u.pathname.startsWith(prefix)||!["config.json","preprocessor_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","merges.txt","vocab.json","onnx/model_quantized.onnx","onnx/model_quantized.onnx_data"].includes(file))return new Response("Not found",{status:404});const r=await fetch("https://huggingface.co/Xenova/owlvit-base-patch32/resolve/main/"+file);return new Response(r.body,{status:r.status,headers:{"Content-Type":r.headers.get("Content-Type")||"application/octet-stream","Cache-Control":"public,max-age=86400"}})}
+ if(u.pathname.startsWith("/model-files/Xenova/sam-vit-base/")){const prefix="/model-files/Xenova/sam-vit-base/resolve/e3c2fb674505d8153f119fcfb17f4308cd792796/";const file=u.pathname.slice(prefix.length);if(req.method!=="GET"||!u.pathname.startsWith(prefix)||!["config.json","preprocessor_config.json","onnx/vision_encoder_quantized.onnx","onnx/prompt_encoder_mask_decoder_quantized.onnx"].includes(file))return new Response("Not found",{status:404});try{const upstream=await fetch("https://huggingface.co/Xenova/sam-vit-base/resolve/e3c2fb674505d8153f119fcfb17f4308cd792796/"+file,{redirect:"follow"});if(!upstream.ok)return new Response("Hugging Face HTTP "+upstream.status,{status:upstream.status});return new Response(upstream.body,{headers:{"Content-Type":file.endsWith(".json")?"application/json":"application/octet-stream","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}})}catch(e){return new Response("Model download failed",{status:502})}}
+ if(u.pathname.startsWith("/model-files/")){const prefix="/model-files/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/";const file=u.pathname.slice(prefix.length);if(req.method!=="GET"||!u.pathname.startsWith(prefix)||!["config.json","preprocessor_config.json","onnx/model.onnx"].includes(file))return new Response("Not found",{status:404});try{const upstream=await fetch("https://huggingface.co/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/"+file,{redirect:"follow"});if(!upstream.ok)return new Response("Hugging Face HTTP "+upstream.status,{status:upstream.status});return new Response(upstream.body,{headers:{"Content-Type":file.endsWith(".json")?"application/json":"application/octet-stream","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}})}catch(e){return new Response("Model download failed",{status:502})}}
+ return null;
+}
+
+export default {async fetch(req,env){
+ const u=new URL(req.url);
+ if(u.pathname==="/api/erase")return flux(req,env,true);
+ if(u.pathname==="/api/edit")return flux(req,env,false);
+ if(u.pathname==="/api/budget")return budget(req,env);
+ if(u.pathname.startsWith("/api/"))return fail("Route inconnue.",404);
+ return await models(req,u)??env.ASSETS.fetch(req);
+}};

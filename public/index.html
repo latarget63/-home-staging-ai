@@ -1,105 +1,144 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home Staging AI</title><style>
-:root{color-scheme:dark;--base:#091422;--panel:#112238;--ink:#f7f2e9;--sand:#e7cda6;--muted:#b3c2d3;--line:#304459;--deep:#0b192a;accent-color:var(--sand)}
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home Staging AI · Studio immobilier</title><meta name="description" content="Retirez les meubles d’une photo immobilière ou proposez un aménagement, en trois étapes."><style>
+:root{color-scheme:light;--base:#f5f6f8;--panel:#fff;--ink:#1a2433;--muted:#566275;--line:#d9dee6;--strong:#8792a3;--accent:#1f4468;--accent-dark:#16334f;--soft:#e9eff5;--error:#a3261d;accent-color:var(--accent)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:radial-gradient(ellipse at 68% 0%,#152940,transparent 65%),var(--base);color:var(--ink);font:15px/1.5 system-ui,sans-serif;min-height:100vh}
-header{background:#091523;border-bottom:1px solid var(--line)}
-.bar,main{max-width:1320px;margin:auto;padding:0 clamp(16px,4vw,48px)}
-.bar,.panelHead,#drop,#download,.switch{display:flex;align-items:center}
-.bar{height:70px;gap:12px;letter-spacing:2px;font-weight:650;font-size:14px}
-svg{display:block;flex:none;color:var(--sand)}
-.bar small{margin-left:auto;text-transform:uppercase;letter-spacing:2px;font-size:11px}
-#version{color:var(--sand);font:12px system-ui;letter-spacing:0;border-left:1px solid var(--line);padding-left:14px}
-main{padding-block:32px 54px}
-h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.13;margin:0}
-h1{font-size:clamp(35px,4.2vw,56px);letter-spacing:-.035em;text-wrap:balance}
-em{color:var(--sand)}
+body{margin:0;background:var(--base);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.bar,main{max-width:1240px;margin:auto;padding:0 clamp(16px,4vw,40px)}
+.bar{min-height:60px;display:flex;align-items:center;gap:10px;font-weight:650}
+.bar svg{color:var(--accent)}
+#version{margin-left:auto;color:var(--muted);font-size:13px;font-weight:400}
+main{padding-block:32px 56px}
+svg{display:block;flex:none}
+h1,h2,h3{line-height:1.2;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(28px,3.4vw,40px)}
+h2{font-size:20px}
+h2:focus{outline:none}
+h3{font-size:15px;letter-spacing:0}
 p{color:var(--muted);margin:10px 0 0}
-section{display:grid;grid-template-columns:clamp(315px,29vw,350px) minmax(0,1fr);align-items:start;gap:22px;margin-top:27px}
-article{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:22px;box-shadow:0 12px 32px #02081430}
-h2{font-size:27px;letter-spacing:-.025em}
-.panelHead{justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:36px;margin-bottom:18px}
-label,summary{font-size:14px;font-weight:550}
-label{display:block;margin:16px 0 6px}
-small,#diagnostics{color:var(--muted);font-size:13px;line-height:1.48;display:block;overflow-wrap:anywhere}
-input,select,button,#download{width:100%;min-width:0;max-width:100%;padding:11px 12px;color:var(--ink);border:1px solid #3b5068;background:var(--deep);border-radius:10px;font:inherit;font-size:14px}
-select,button,summary,input[type=range],input[type=checkbox]{cursor:pointer}
-input[type=checkbox]{width:16px;height:16px;margin:0 5px 0 0;vertical-align:-3px}
-input[type=range]{padding:0}
-:focus-visible,#view:has(#range:focus-visible){outline:3px solid var(--sand);outline-offset:3px}
-button,#download{font-weight:600;background:#203854;margin:10px 0 6px;transition:background .16s}
-button:hover:enabled{background:#2b4769}
+small,#diagnostics{color:var(--muted);font-size:14px;line-height:1.45;display:block;overflow-wrap:anywhere}
+label,summary{font-size:15px;font-weight:550}
+label{display:block;margin:18px 0 6px}
+label.check{display:flex;gap:9px;align-items:flex-start}
+input,select,button{width:100%;min-width:0;min-height:44px;padding:10px 12px;color:var(--ink);border:1px solid var(--strong);background:var(--panel);border-radius:8px;font:inherit;font-size:16px}
+select,button,summary,input[type=range],input[type=checkbox],input[type=file]{cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:1px 0 0;flex:none}
+input[type=range]{padding:0;border:0;background:none}
+input[type=file]{font-size:14px;padding:6px 0;border:0;color:var(--muted)}
+::file-selector-button{border:1px solid var(--strong);border-radius:6px;padding:7px 10px;background:var(--panel);color:var(--ink);cursor:pointer;margin-right:8px;font:inherit}
+:focus-visible,.split:has(input:focus-visible){outline:3px solid #2f7fd0;outline-offset:2px}
+button{font-weight:600;font-size:15px;margin:10px 0 0}
+button:hover:enabled{background:var(--soft)}
 button:disabled{opacity:.55;cursor:not-allowed}
-#generate,#download{background:var(--sand);color:#101d2c;border:0;padding:13px;justify-content:center;text-decoration:none;margin-top:16px;font-size:15px}
-#generate:hover:enabled,#download:hover{background:#f4dfbf}
-#drop{border:1px dashed #aa987f;background:#192c40;color:var(--sand);border-radius:12px;padding:18px 8px;cursor:pointer;justify-content:center;gap:10px;font-size:14px;font-weight:550;margin-top:18px}
-#drop:hover{background:#223850}
-#referenceBox,#printBox{border-radius:11px;padding:12px;margin:14px 0;background:var(--deep)}
-#referenceBox label{margin:0 0 4px}
-input[type=file]{font-size:12px;padding:0;margin-top:9px;border:none;color:var(--muted)}
-::file-selector-button{border:0;border-radius:6px;padding:8px 10px;background:#233951;color:var(--ink);cursor:pointer;margin-right:8px}
-#hint,#printState,#autoProgress{margin-top:7px}
-summary,#autoProgress{color:var(--sand)}
-details{margin:14px 0;border-top:1px solid var(--line);padding-top:13px}
-#status{overflow-wrap:anywhere;color:var(--sand);font-size:14px}
-.tools{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
-.tools button{width:auto;flex:auto;padding:8px;margin:0;font-size:13px}
-#view{position:relative;overflow:hidden;border-radius:12px;background:var(--deep);isolation:isolate;user-select:none;-webkit-user-select:none}
-#placeholder{display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;min-height:clamp(300px,38vw,550px);padding:24px;color:var(--muted);background:radial-gradient(ellipse at center,#1a3047,transparent 72%)}
-#placeholder svg{width:min(290px,100%);height:auto}
-#view img{width:100%;display:block;pointer-events:none}
-#after,#mask,#range{position:absolute;inset:0;width:100%;height:100%}
-#mask{touch-action:none;cursor:crosshair;opacity:.65}
-#view.compare{cursor:ew-resize;touch-action:pan-y;--split:50%}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;margin-top:20px;min-height:48px}
+button.primary:hover:enabled{background:var(--accent-dark)}
+#intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,48px);align-items:center;margin-bottom:36px}
+.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+#steps{list-style:none;display:flex;gap:8px;margin:0 0 16px;padding:0}
+#steps li{flex:1;min-width:0}
+#steps button{margin:0;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--muted);border-color:var(--line)}
+#steps span{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--soft);color:var(--accent);font-size:14px;flex:none}
+#steps button:disabled{opacity:1;background:transparent}
+#steps button:enabled{color:var(--ink);border-color:var(--strong)}
+#steps button[aria-current]{color:var(--accent);border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+#steps button[aria-current] span{background:var(--accent);color:#fff}
+#studio{display:grid;grid-template-columns:minmax(300px,350px) minmax(0,1fr);align-items:start;gap:20px}
+#drop{border:2px dashed var(--strong);padding:30px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px}
+#drop.over{background:var(--soft);border-color:var(--accent)}
+details{margin:20px 0 0;border-top:1px solid var(--line);padding-top:14px}
+summary{color:var(--accent);padding:4px 0}
+.group{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+summary+.group{border-top:0;margin-top:4px}
+.group>label:first-child{margin-top:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tools button{width:auto;flex:auto;margin:0;padding:8px 10px;font-size:14px}
+#status{overflow-wrap:anywhere;color:var(--ink);font-size:15px;min-height:1.5em;margin-top:16px}
+#status.error{color:var(--error);font-weight:550}
+.panelHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:44px;margin-bottom:14px}
+.switch{display:flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.switch button{margin:0;border:0;width:auto;color:var(--muted);font-size:14px;padding:6px 13px;border-radius:7px}
+.switch button[aria-pressed=true],.switch button[aria-pressed=true]:hover{background:var(--accent);color:#fff}
+.split{position:relative;overflow:hidden;border-radius:10px;background:var(--soft);isolation:isolate;user-select:none;-webkit-user-select:none;--split:50%}
+.split img{width:100%;display:block;pointer-events:none}
+.placeholder{display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;color:var(--muted)}
+.placeholder svg{width:min(250px,100%);height:auto;color:var(--strong)}
+#placeholder{min-height:clamp(280px,38vw,500px)}
+#demoEmpty{min-height:clamp(220px,26vw,330px)}
+#after,#mask,#range,#demoAfter{position:absolute;inset:0;width:100%;height:100%}
+#demoAfter{object-fit:cover;clip-path:inset(0 0 0 var(--split))}
+#mask{touch-action:none;cursor:crosshair;opacity:.6}
+#view.compare{cursor:ew-resize;touch-action:pan-y}
 #range{opacity:0;pointer-events:none;margin:0}
-#divider{position:absolute;inset:0;pointer-events:none}
-#divider:before{content:"";position:absolute;top:0;bottom:0;left:var(--split);transform:translateX(-50%);width:2px;background:#fff2dc;box-shadow:0 0 5px #071220aa}
-.grip{position:absolute;left:clamp(25px,var(--split),100% - 25px);top:50%;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;background:var(--sand);border:2px solid #fff3dc;border-radius:50%;box-shadow:0 3px 14px #08112266}
-.grip svg{color:var(--base)}
-.compare:active .grip{background:#fff1d9}
-.tag{position:absolute;top:13px;background:#091523df;color:#fff4e3;border:1px solid #ffffff3d;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600}
-#leftTag{left:13px}#rightTag{right:13px}
-.switch{border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:3px;gap:2px}
-.switch button{margin:0;border:none;width:auto;color:var(--muted);font-size:13px;padding:6px 11px;background:transparent;border-radius:7px}
-.switch button[aria-pressed=true],.switch button[aria-pressed=true]:hover{background:var(--sand);color:var(--deep)}
+#demoRange{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.divider{position:absolute;inset:0;pointer-events:none}
+.divider:before{content:"";position:absolute;top:0;bottom:0;left:var(--split);transform:translateX(-50%);width:2px;background:#fff;box-shadow:0 0 4px #0009}
+.grip{position:absolute;left:clamp(25px,var(--split),100% - 25px);top:50%;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;background:#fff;color:var(--accent);border-radius:50%;box-shadow:0 2px 8px #0006}
+.tag{position:absolute;top:12px;background:#16212fe0;color:#fff;border-radius:6px;padding:4px 10px;font-size:13px;font-weight:600}
+.tag.left{left:12px}.tag.right{right:12px}
 #compareHelp{margin-top:9px;text-align:center}
 #view:not(.compare)+#compareHelp{display:none}
-#correction{margin-top:16px;border-top:1px solid var(--line)}
-@media(max-width:850px){section{grid-template-columns:1fr}main{padding-top:24px}.bar{height:60px}.bar small{display:none}#version{margin-left:auto}article{padding:16px}#placeholder{min-height:230px}#placeholder svg{width:196px}}
-@media(max-width:510px){.panelHead{margin-bottom:12px}.switch{width:100%}.switch button{flex:1}.tag{top:8px;padding:3px 7px;font-size:11px}#leftTag{left:8px}#rightTag{right:8px}.bar{font-size:12px}}
-#magicReplay{display:inline-flex;align-items:center;gap:6px;margin:4px 10px 4px 0;padding:6px 11px;width:auto;font-size:13px;border:1px solid #eacf9c66;border-radius:20px;background:#142639;color:var(--sand);vertical-align:middle}
-#magicReplay:hover{background:#243951}
-#magicTrail{position:absolute;inset:0;pointer-events:none;display:none}
-#view.revealing #magicTrail{display:block;will-change:transform}
-#view.revealing #divider{visibility:hidden}
-#magicTrail:before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:#fffbea;box-shadow:0 0 5px white,0 0 15px 4px #ffcf78bb,0 0 38px 7px #ffe4a763}
-#magicTrail:after{content:"";position:absolute;inset:0 auto 0 0;width:12%;background:linear-gradient(90deg,#ffdfa34d,transparent)}
-#magicTrail i{position:absolute;left:0;top:var(--y);height:var(--size);width:var(--size);opacity:0;animation:glint var(--life) ease-out var(--delay) infinite;filter:drop-shadow(0 0 4px #ffc65e)}
-#magicTrail i:before{content:"";display:block;width:100%;height:100%;background:#fffcef;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%)}
-@keyframes glint{0%{opacity:0;transform:translate(-50%,0) scale(.15)}22%{opacity:1}38%{transform:translate(calc(var(--dx)*.36),-3px) scale(1) rotate(25deg)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.1) rotate(85deg)}}
-@media(prefers-reduced-motion:reduce){#magicReplay,#view.revealing #magicTrail{display:none}}
-</style></head><body><header><div class="bar"><svg width="33" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>HOME STAGING AI<small>Studio immobilier</small><span id="version" aria-label="Version de l’application">v4.16</span></div></header><main><h1>Révélez le potentiel de <em>votre pièce.</em></h1><p>Retirez meubles, tapis et décoration en conservant les rideaux, les revêtements et les équipements fixes.</p><section><article><h2>Votre projet</h2><div id="drop" tabindex="0" role="button"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo<input type="file" id="file" accept="image/*" hidden></div><label for="mode">Transformation</label><select id="mode"><option value="empty">Vider en gardant les rideaux</option><option value="declutter">Désencombrer</option><option value="stage">Home staging moderne</option></select><div id="roomBox" hidden><label for="roomKind">Type de pièce</label><select id="roomKind">
-<option value="auto">Détection automatique</option>
-<option value="living">Chambre, séjour, bureau ou autre</option>
-<option value="kitchen">Cuisine</option>
-<option value="bath">Salle de bain ou WC</option>
-</select><small>Précise la pièce pour protéger les équipements intégrés. Avec FLUX, seuls les objets sélectionnés et leurs contours sont retouchés. Pour vérifier ou modifier la sélection avant génération, ouvre « Retouche ciblée et détection ».</small></div><div id="referenceBox"><label for="reference">Pièce vide · facultatif</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
-<label for="engine">Moteur de reconstruction</label><select id="engine"><option value="flux">FLUX 4B · standard</option><option value="quality" selected>FLUX 9B · haute qualité</option><option value="lama">LaMa · automatique local</option></select><small id="hint"></small>
-<label id="fullLamaBox" hidden><input type="checkbox" id="fullLama" style="width:auto"> Relancer avec le calcul LaMa complet et les surfaces guidées</label>
-<details id="advanced"><summary>Retouche ciblée et détection</summary><button id="autoMask" type="button" disabled>Détecter automatiquement les meubles</button><small>Analyse locale gratuite. Vérifie la sélection rouge avant de générer.</small><div id="autoProgress" role="status" aria-live="polite" style="font-size:.85rem;margin:8px 0"></div><label><input id="targeted" type="checkbox"> Retouche ciblée (fidélité maximale)</label><small>Peins les meubles et leurs ombres sur la photo. Les pixels hors sélection restent originaux.</small><div id="maskTools" hidden><label><input id="smoothFloor" type="checkbox" checked style="width:auto"> Atténuer les taches de parquet générées</label><small>Correction prudente des points sombres isolés dans les zones reconstruites.</small><label><input id="samEnabled" type="checkbox" checked style="width:auto"> Détection hybride SegFormer + OWL-ViT + SAM</label><small>Activé par défaut : un seul clic de détection lance les deux modèles. Les outils manuels restent facultatifs.</small><button type="button" id="samClick">Sélectionner un meuble par clic (SAM)</button><div class="tools"><button id="samPlus" type="button">+ Inclure</button><button id="samMinus" type="button">− Exclure</button><button id="samDone" type="button">Valider le meuble</button></div><small>Clique plusieurs fois sur le même meuble. Maj + clic exclut une zone. Valide avant de passer au suivant.</small><label for="feather">Douceur des raccords (px)</label><input id="feather" type="range" min="0" max="12" value="4"><label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45"><div class="tools"><button id="clear" type="button">Effacer le masque</button><button id="paint" type="button">Peindre</button><button id="erase" type="button">Gomme</button></div></div></details><label for="password">Mot de passe privé</label><input id="password" type="password" autocomplete="current-password"><button id="generate" disabled>Générer</button><button type="button" id="stopLama" hidden>Annuler le calcul</button><p id="status" role="status"></p><details id="debugPanel"><summary>Diagnostic de détection</summary><pre id="diagnostics" style="white-space:pre-wrap;font-size:12px"></pre></details><small id="fluxNotice">Les générations FLUX utilisent ton quota Cloudflare et peuvent être facturées.</small></article><article><div class="panelHead"><h2>Avant / après</h2><div id="switcher" class="switch" role="group" aria-label="Affichage de la photo" hidden><button type="button" id="showBefore">Avant</button><button type="button" id="showSplit">Comparer</button><button type="button" id="showAfter">Après</button></div></div><div id="view"><span id="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
+@media(max-width:900px){#intro,#studio{grid-template-columns:minmax(0,1fr)}main{padding-top:22px}#intro{margin-bottom:26px}.card{padding:16px}#placeholder{min-height:210px}#studio.editing #preview{order:-1}}
+@media(max-width:520px){#steps button{flex-direction:column;gap:4px;font-size:13px;padding:8px 2px}.switch{width:100%}.switch button{flex:1}.panelHead{min-height:0}.switch button{padding:6px 4px}}
+@media(max-width:360px){#steps button{font-size:11.5px}}
+:is(input,select,button)+small{margin-top:6px}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.0</span></div></header>
+<main>
+<div id="intro"><div><h1>Présentez vos biens sous leur meilleur jour</h1><p>Retirez les meubles d’une photo ou proposez un aménagement. Les murs, les sols et les équipements fixes visibles sont conservés.</p></div>
+<div><div id="demo" class="split"><div id="demoEmpty" class="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
 <path opacity=".2" d="M2 14h296M2 163h296M18 2v175M282 2v175M87 24v132M212 24v132"/>
 <path opacity=".7" d="M18 14h264v149H18zM18 14l69 30h125l70-30M18 163l69-35h125l70 35M87 44v84m125-84v84M18 156l69-33h125l70 33"/>
 <path fill="currentColor" opacity=".09" stroke="none" d="M110 57h78v57h-78zM110 128h78l-62 35H29Z"/>
 <path d="M110 114V57h78v57zM115 114V62h68v52m-34-52v52M115 80h68M106 114h86M36 139V43l33 12v68M40 137V50l25 9v66m-9-33 6-1"/>
 <path opacity=".44" d="M54 163l49-35m-13 35 29-35m-3 35 18-35m15 35v-35m34 35-18-35m46 35-30-35m64 35-49-35M72 136h156M50 147h200"/>
 <path d="M232 119V74a15 15 0 0 1 30 0v59zM247 106V73m0 15-6-5m6-4 5-6"/>
-</svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo originale" hidden><img id="after" alt="Simulation IA" hidden><canvas id="mask" hidden></canvas><div id="magicTrail" aria-hidden="true"></div><div id="divider" aria-hidden="true" hidden><span class="tag" id="leftTag">Avant</span><span class="tag" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo originale" aria-describedby="compareHelp" hidden></div><small id="compareHelp"><button id="magicReplay" type="button"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 14 8l2 2L5 21zM11 11l2 2M7 2v6M4 5h6M19 13v6M16 16h6M19 2v4M17 4h4"/></svg>Rejouer l’effet</button>Fais glisser la séparation ou utilise les flèches du clavier.</small><div id="correction" hidden><label id="fidelityLabel"><input id="fidelity" type="checkbox" checked style="width:auto"> Ajuster le rendu à la photo d’origine</label><small id="correctionInfo"></small>
+</svg><span>L’exemple avant / après s’affichera ici.</span></div><img id="demoBefore" alt="Exemple : pièce avant transformation" hidden><img id="demoAfter" alt="Exemple : même pièce après transformation par IA" hidden><div id="demoDivider" class="divider" aria-hidden="true" hidden><span class="tag left">Avant</span><span class="tag right">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="demoRange" type="range" min="0" max="100" value="50" aria-label="Exemple : part de la photo d’origine affichée" hidden></div></div></div>
+<ol id="steps" aria-label="Étapes"><li><button type="button" data-step="1"><span aria-hidden="true">1</span>Photo</button></li><li><button type="button" data-step="2"><span aria-hidden="true">2</span>Transformation</button></li><li><button type="button" data-step="3"><span aria-hidden="true">3</span>Résultat</button></li></ol>
+<div id="studio"><div class="card">
+<section id="step1" aria-labelledby="title1"><h2 id="title1" tabindex="-1">Choisissez une photo</h2><p>Une vue large, nette et bien éclairée donne les meilleurs résultats.</p>
+<button type="button" id="drop"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>Déposer ou choisir une photo</button><input type="file" id="file" accept="image/*" aria-label="Photo à transformer" hidden></section>
+<section id="step2" aria-labelledby="title2" hidden><h2 id="title2" tabindex="-1">Choisissez la transformation</h2>
+<label for="mode">Transformation</label><select id="mode"><option value="empty">Retirer les meubles</option><option value="declutter">Désencombrer (garder les grands meubles)</option><option value="stage">Home staging moderne</option></select>
+<label for="engine">Qualité</label><select id="engine"><option value="lama">Gratuite · sur votre appareil (LaMa)</option><option value="flux">Standard · 1 unité (FLUX 4B)</option><option value="quality" selected>Haute · 13 unités (FLUX 9B)</option></select><small id="hint"></small>
+<div id="passwordBox"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password"><small id="budget" role="status"></small></div>
+<details id="advanced"><summary>Options avancées</summary>
+<div id="roomBox" class="group"><label for="roomKind">Type de pièce</label><select id="roomKind">
+<option value="auto">Détection automatique</option>
+<option value="living">Chambre, séjour, bureau ou autre</option>
+<option value="kitchen">Cuisine</option>
+<option value="bath">Salle de bain ou WC</option>
+</select><small>Précisez la pièce pour mieux protéger les équipements intégrés.</small></div>
+<div id="referenceBox" class="group"><label for="reference">Photo de la pièce vide (facultatif)</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
+<div id="fluxTools" class="group"><label for="feather">Douceur des raccords</label><input id="feather" type="range" min="0" max="12" value="6">
+<label class="check"><input id="targeted" type="checkbox">Choisir moi-même les objets à retirer</label><small>Chaque objet sélectionné est traité séparément. Le reste de la photo n’est pas modifié.</small>
+<div id="maskTools" hidden><button id="autoMask" type="button" disabled>Détecter les meubles</button><small>Analyse gratuite sur votre appareil. Vérifiez la sélection rouge avant de générer.</small>
+<label class="check"><input id="samEnabled" type="checkbox" checked>Affiner les contours (SegFormer, OWL-ViT et SAM)</label>
+<h3 style="margin-top:18px">Pinceau</h3><div class="tools"><button id="paint" type="button">Peindre</button><button id="erase" type="button">Gomme</button><button id="clear" type="button">Tout effacer</button></div><label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45">
+<h3 style="margin-top:18px">Sélection par clic (SAM)</h3><div class="tools"><button type="button" id="samClick">Sélectionner un meuble</button><button id="samPlus" type="button">Inclure</button><button id="samMinus" type="button">Exclure</button><button id="samDone" type="button">Valider le meuble</button></div><small>Cliquez plusieurs fois sur le même meuble. Maj + clic exclut une zone. Validez avant de passer au suivant.</small></div>
+<details id="debugPanel"><summary>Diagnostic de détection</summary><pre id="diagnostics" style="white-space:pre-wrap"></pre></details></div>
+</details>
+<button type="button" id="generate" class="primary" disabled>Générer</button></section>
+<section id="step3" aria-labelledby="title3" hidden><h2 id="title3" tabindex="-1">Votre résultat</h2><p>L’IA reconstitue les surfaces cachées. Vérifiez le résultat avant de publier une annonce.</p>
+<button type="button" id="download" class="primary" hidden>Télécharger l’image</button><small>La mention « Image modifiée par IA » est inscrite sur le fichier téléchargé.</small>
+<div id="correction" class="group" hidden><label id="fidelityLabel" class="check"><input id="fidelity" type="checkbox" checked>Ajuster le rendu à la photo d’origine</label><small id="correctionInfo"></small>
 <div id="printBox" hidden>
-<label for="printFile" style="margin-top:0">Papier peint original · New York</label>
-<small>La fresque est intégrée. Tu peux choisir un autre exemplaire du motif New York sans relancer le calcul.</small>
+<label for="printFile">Papier peint original · New York</label>
+<small>La fresque est intégrée. Vous pouvez choisir un autre exemplaire du motif New York sans relancer le calcul.</small>
 <input id="printFile" type="file" accept="image/*">
 <button type="button" id="removePrint" hidden>Revenir à la fresque intégrée</button>
-<small id="printState" role="status"></small></div></div><a id="download" download="home-staging.png" hidden>Télécharger la simulation</a><p><small>L’IA reconstitue les surfaces cachées. Vérifie le résultat avant de publier une annonce.</small></p></article></section></main><script src="/fidelity.js?v=3.9"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
+<small id="printState" role="status"></small></div></div>
+<div id="fullLamaBox" class="group" hidden><label class="check"><input type="checkbox" id="fullLama">Utiliser le calcul LaMa complet à la prochaine génération</label></div>
+<button type="button" id="again">Modifier les réglages</button><button type="button" id="another">Choisir une autre photo</button></section>
+<p id="status" role="status"></p><button type="button" id="stopLama" hidden>Annuler</button></div>
+<div id="preview" class="card"><div class="panelHead"><h2>Aperçu</h2><div id="switcher" class="switch" role="group" aria-label="Affichage de la photo" hidden><button type="button" id="showBefore">Avant</button><button type="button" id="showSplit">Comparer</button><button type="button" id="showAfter">Après</button></div></div><div id="view" class="split"><span id="placeholder" class="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
+<path opacity=".2" d="M2 14h296M2 163h296M18 2v175M282 2v175M87 24v132M212 24v132"/>
+<path opacity=".7" d="M18 14h264v149H18zM18 14l69 30h125l70-30M18 163l69-35h125l70 35M87 44v84m125-84v84M18 156l69-33h125l70 33"/>
+<path fill="currentColor" opacity=".09" stroke="none" d="M110 57h78v57h-78zM110 128h78l-62 35H29Z"/>
+<path d="M110 114V57h78v57zM115 114V62h68v52m-34-52v52M115 80h68M106 114h86M36 139V43l33 12v68M40 137V50l25 9v66m-9-33 6-1"/>
+<path opacity=".44" d="M54 163l49-35m-13 35 29-35m-3 35 18-35m15 35v-35m34 35-18-35m46 35-30-35m64 35-49-35M72 136h156M50 147h200"/>
+<path d="M232 119V74a15 15 0 0 1 30 0v59zM247 106V73m0 15-6-5m6-4 5-6"/>
+</svg>Votre photo apparaîtra ici</span><img id="before" alt="Photo d’origine" hidden><img id="after" alt="Image modifiée par IA" hidden><canvas id="mask" hidden></canvas><div id="divider" class="divider" aria-hidden="true" hidden><span class="tag left" id="leftTag">Avant</span><span class="tag right" id="rightTag">Après</span><span class="grip"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div><input id="range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Part de la photo d’origine" aria-describedby="compareHelp" hidden></div><small id="compareHelp">Faites glisser la séparation ou utilisez les flèches du clavier.</small></div>
+</div></main><script src="/fidelity.js?v=3.9"></script><script src="/erase.js?v=5.0"></script><script>const $=id=>document.getElementById(id);let photo=null,w,h,original,sourceBitmap=null,busy=false,erasing=false,drawing=false,previous=null,outputURL=null;const mask=$("mask"),ctx=mask.getContext("2d");
 let rawRoom="",fixedRoom="";
 
 let printData=null,roomLayer=null,printRevision=0;
@@ -143,7 +182,7 @@ async function updatePrint(file){
   if(previous)URL.revokeObjectURL(previous);
   printStatus();
  }catch(error){
-  if(current())$("printState").textContent="Motif non reconnu. Utilise le fichier New York complet, sans recadrage (1 000 × 756 ou carré avec marges).";
+  if(current())$("printState").textContent="Motif non reconnu. Utilisez le fichier New York complet, sans recadrage (1 000 × 756 ou carré avec marges).";
  }
 }
 $("printFile").onchange=e=>{const file=e.target.files[0];e.target.value="";if(file)updatePrint(file)};
@@ -158,7 +197,7 @@ function resetCorrection(){
 $("fidelity").onchange=()=>{
  if(!fixedRoom)return;
  if(!slider.hidden)setSplit(0);
- $("download").href=$("after").src=(!rawRoom||$("fidelity").checked)?fixedRoom:rawRoom;
+ $("after").src=(!rawRoom||$("fidelity").checked)?fixedRoom:rawRoom;
 };
 // Only for the already recognised source photograph. Sample clean wood
 // away from the rug. Separate the floor from the wall at the measured rails.
@@ -296,7 +335,7 @@ async function fluxSelection(manual){
   try{await detectFurniture(area,true)}
   catch(e){
    console.warn(e);
-   throw Error("Sélection automatique indisponible. Ouvre « Retouche ciblée et détection » et peins les objets à retirer. Aucune génération lancée.");
+   throw Error("Sélection automatique indisponible. Dans « Options avancées », cochez « Choisir moi-même les objets à retirer » et sélectionnez-les. Aucune génération lancée.");
   }
  }
  const image=g.getImageData(0,0,area.width,area.height),d=image.data;
@@ -306,7 +345,7 @@ async function fluxSelection(manual){
   d[i]=239;d[i+1]=66;d[i+2]=58;d[i+3]=255;count++;
  }
  if(!count||(!manual&&count>area.width*area.height*.60))
-  throw Error("Sélection vide ou trop large. Utilise la retouche ciblée. Aucune génération lancée.");
+  throw Error("Sélection vide ou trop large. Dans « Options avancées », cochez « Choisir moi-même les objets à retirer ». Aucune génération lancée.");
  g.putImageData(image,0,0);
  return area;
 }
@@ -330,32 +369,159 @@ function insideFeather(d,W,H,r){
  }
 }
 
-async function maskedFlux(src,area,manual){
- const W=area.width,H=area.height;
- const image=new Image();image.src=src;await image.decode();
- const g=area.getContext("2d"),alpha=g.getImageData(0,0,W,H);
- const radius=Math.round((manual?Number($("feather").value):4)*Math.max(W,H)/1024);
- insideFeather(alpha.data,W,H,radius);
- g.putImageData(alpha,0,0);
- let fill=image;
- if(manual&&floorSelection&&$("smoothFloor").checked){
-  fill=document.createElement("canvas");fill.width=W;fill.height=H;
-  const layer=fill.getContext("2d");layer.drawImage(image,0,0,W,H);
-  cleanFloor(layer,W,H,area);
- }
- g.globalCompositeOperation="source-in";
- g.drawImage(fill,0,0,W,H);
- g.globalCompositeOperation="destination-over";
- g.drawImage(sourceBitmap,0,0);
- g.globalCompositeOperation="source-over";
- const png=await new Promise(resolve=>area.toBlob(resolve,"image/png"));
- if(!png)throw Error("Export PNG impossible. Essaie une photo plus petite.");
- rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
- $("fidelity").checked=true;
- $("correctionInfo").textContent="Photo originale hors sélection · Raccords à l’intérieur du masque. Décoche pour voir le rendu brut de FLUX sans relancer la génération.";
- $("correction").hidden=false;
- return fixedRoom;
+const UNITS={flux:1,quality:13};
+const count=(n,words)=>n+" "+words.split(" ").map(v=>n>1?v+"s":v).join(" ");
+const toBlob=(canvas,type="image/png",quality)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("Export de l’image impossible. Essayez une photo plus petite.")),type,quality));
+function showBudget({remaining,limit}){$("budget").textContent="Budget du jour : "+count(remaining,"unité restante")+" sur "+limit+"."}
+async function api(path,body){
+ const r=await fetch(path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+$("password").value},body});
+ const j=await r.json().catch(()=>{throw Error("Réponse Cloudflare illisible (HTTP "+r.status+").")});
+ if(j.budget)showBudget(j.budget);
+ if(!r.ok)throw Error(j.error||"Erreur HTTP "+r.status+".");
+ return j;
 }
+async function decodeResult(image){
+ const img=new Image();
+ img.src=image.startsWith("data:")?image:"data:image/png;base64,"+image;
+ await img.decode();return img;
+}
+function scaled(source,x,y,w,h,width,height){
+ const c=document.createElement("canvas");c.width=width;c.height=height;
+ const g=c.getContext("2d");g.imageSmoothingQuality="high";
+ g.drawImage(source,x,y,w,h,0,0,width,height);return c;
+}
+// Remove the selected objects one after the other on a full-size copy.
+// Objects already finished are kept if a later one fails or is cancelled.
+async function eraseRoom(manual){
+ const engine=$("engine").value,area=await fluxSelection(manual);
+ const W=area.width,H=area.height,parts=(manual?mask:area).parts||[];
+ const selected=area.getContext("2d").getImageData(0,0,W,H).data;
+ const {objects,at}=splitObjects(selected,W,H,parts);
+ const needed=objects.length*UNITS[engine],before=await api("/api/budget");
+ showBudget(before);
+ if(needed>before.remaining)throw Error(count(objects.length,"objet")+" à retirer : "+count(needed,"unité nécessaire")+", "+count(before.remaining,"restante")+". Aucune génération lancée. Choisissez la qualité standard, LaMa ou une sélection plus petite.");
+ const fixtures=document.createElement("canvas");fixtures.width=W;fixtures.height=H;
+ const fg=fixtures.getContext("2d",{willReadFrequently:true}),keep=roomMasks.get(manual?mask:area);
+ if(keep){fg.imageSmoothingEnabled=false;fg.drawImage(keep,0,0,W,H)}
+ const reference=!$("referenceBox").hidden&&$("reference").files[0]?await createImageBitmap($("reference").files[0]):null;
+ let guide=null;
+ if(reference){
+  const s=Math.min(1,496/Math.max(reference.width,reference.height));
+  guide=await toBlob(scaled(reference,0,0,reference.width,reference.height,Math.max(1,Math.round(reference.width*s)),Math.max(1,Math.round(reference.height*s))),"image/jpeg",.92);
+  reference.close();
+ }
+ const work=document.createElement("canvas");work.width=W;work.height=H;
+ const g=work.getContext("2d",{willReadFrequently:true});g.drawImage(sourceBitmap,0,0);
+ const unit=Math.max(W,H)/1024,grow=Math.max(1,2*unit),feather=Number($("feather").value)*unit;
+ let done=0,doubtful=0,note="",stopped=false;
+ const stop=$("stopLama");
+ stop.hidden=false;stop.onclick=()=>{stopped=true;stop.hidden=true;$("status").textContent="Arrêt après l’objet en cours…"};
+ try{
+  for(const [n,box] of objects.entries()){
+   if(stopped){note="Traitement arrêté.";break}
+   $("status").textContent="Objet "+(n+1)+" sur "+objects.length+" en cours… ("+count(needed,"unité")+" au total)";
+   const {x,y,w,h,width,height,inputWidth,inputHeight}=cropAround(box,W,H);
+   const own=new Uint8Array(w*h),waiting=new Uint8Array(w*h);
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    if(!selected[4*((y+j)*W+x+i)+3])continue;
+    const id=at(x+i,y+j);
+    if(id===n+1)own[j*w+i]=1;else if(id>n+1)waiting[j*w+i]=1;
+   }
+   const distance=maskDistance(own,w,h),alpha=blendAlpha(distance,grow,feather);
+   if(keep){
+    // The soft margin stops at protected fixtures such as curtains or doors.
+    const fixed=fg.getImageData(x,y,w,h).data;
+    for(let i=0;i<alpha.length;i++)if(!own[i]&&fixed[4*i+3]>=128)alpha[i]=0;
+   }
+   const overlay=document.createElement("canvas");overlay.width=w;overlay.height=h;
+   const og=overlay.getContext("2d"),red=og.createImageData(w,h);
+   for(let i=0;i<alpha.length;i++)if(alpha[i]){red.data[4*i]=239;red.data[4*i+1]=66;red.data[4*i+2]=58;red.data[4*i+3]=200}
+   og.putImageData(red,0,0);
+   const input=scaled(work,x,y,w,h,inputWidth,inputHeight),f=new FormData();
+   f.append("image",await toBlob(input,"image/jpeg",.95),"image.jpg");
+   input.getContext("2d").drawImage(overlay,0,0,inputWidth,inputHeight);
+   f.append("guide",await toBlob(input,"image/jpeg",.92),"guide.jpg");
+   if(guide)f.append("reference",guide,"reference.jpg");
+   f.append("engine",engine);f.append("width",width);f.append("height",height);
+   try{
+    const img=await decodeResult((await api("/api/erase",f)).image);
+    const generated=scaled(img,0,0,img.naturalWidth,img.naturalHeight,w,h).getContext("2d").getImageData(0,0,w,h).data;
+    const frame=g.getImageData(x,y,w,h);
+    const field=colorField(frame.data,generated,distance,w,h,grow,grow+feather+14*unit,waiting);
+    blendPatch(frame.data,generated,alpha,field,w,h);
+    g.putImageData(frame,x,y);
+    done++;if(field.mismatch>.35)doubtful++;
+   }catch(e){
+    if(!done)throw e;
+    note=e.message;break;
+   }
+  }
+ }finally{stop.hidden=true;stop.onclick=null}
+ if(!done)throw Error("Traitement arrêté avant la première génération.");
+ return {blob:await toBlob(work),info:count(done,"objet retiré")+" sur "+objects.length+"."+(note?" "+note:"")+(doubtful?" Raccords à vérifier sur "+count(doubtful,"zone")+".":"")};
+}
+async function stageRoom(){
+ const size=modelInput(w,h),f=new FormData();
+ f.append("image",await toBlob(scaled(sourceBitmap,0,0,sourceBitmap.width,sourceBitmap.height,size.inputWidth,size.inputHeight),"image/jpeg",.95),"image.jpg");
+ f.append("engine",$("engine").value);f.append("width",w);f.append("height",h);
+ const img=await decodeResult((await api("/api/edit",f)).image);
+ return {blob:await toBlob(scaled(img,0,0,img.naturalWidth,img.naturalHeight,img.naturalWidth,img.naturalHeight)),info:"Aménagement proposé."};
+}
+// Single way out for every engine: the label is always part of the file.
+function stampAI(g,W,H){
+ const text="Image modifiée par IA";
+ let size=Math.max(12,Math.round(Math.max(W,H)*.02));
+ g.save();g.textBaseline="middle";g.textAlign="left";
+ const font=()=>g.font="600 "+size+"px system-ui,-apple-system,'Segoe UI',Arial,sans-serif";
+ font();
+ const widest=W*.9/(1+1.2*size/g.measureText(text).width);
+ if(g.measureText(text).width>widest){size=Math.max(6,Math.floor(size*widest/g.measureText(text).width));font()}
+ const pad=size*.6,boxW=g.measureText(text).width+2*pad,boxH=size*1.9,x=W-boxW-Math.min(size*.7,W*.02),y=H-boxH-Math.min(size*.7,H*.02);
+ g.fillStyle="rgba(16,24,36,.78)";g.fillRect(x,y,boxW,boxH);
+ g.fillStyle="#fff";g.fillText(text,x+pad,y+boxH/2);g.restore();
+}
+async function exportImage(){
+ const img=new Image();img.src=$("after").src;await img.decode();
+ const c=scaled(img,0,0,img.naturalWidth,img.naturalHeight,img.naturalWidth,img.naturalHeight);
+ stampAI(c.getContext("2d"),c.width,c.height);
+ return toBlob(c);
+}
+$("download").onclick=async()=>{
+ try{
+  const url=URL.createObjectURL(await exportImage()),a=document.createElement("a");
+  a.href=url;a.download="image-modifiee-par-ia.png";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){report(e.message)}
+};
+function report(text){$("status").textContent=text;$("status").classList.add("error")}
+let step=1;
+function setStep(n,focus=true){
+ step=n;
+ for(const i of [1,2,3])$("step"+i).hidden=i!==n;
+ $("studio").classList.toggle("editing",n>1);
+ updateSteps();
+ if(focus){$("title"+n).focus({preventScroll:true});$("steps").scrollIntoView({block:"start",behavior:motion.matches?"auto":"smooth"})}
+}
+function updateSteps(){
+ const ready=[true,!!photo,!$("after").hidden];
+ document.querySelectorAll("#steps button").forEach((b,i)=>{
+  b.disabled=busy||!ready[i];
+  if(i+1===step)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");
+ });
+ $("again").disabled=$("another").disabled=busy;
+}
+document.querySelectorAll("#steps button").forEach(b=>b.onclick=()=>setStep(Number(b.dataset.step)));
+$("again").onclick=()=>setStep(2);
+$("another").onclick=()=>setStep(1);
+// The example appears once both files exist in public/exemples.
+(async()=>{
+ const before=$("demoBefore"),after=$("demoAfter");
+ before.src="/exemples/avant.jpg";after.src="/exemples/apres.jpg";
+ try{await Promise.all([before.decode(),after.decode()])}catch{return}
+ $("demoEmpty").hidden=true;
+ before.hidden=after.hidden=$("demoDivider").hidden=$("demoRange").hidden=false;
+ $("demoRange").oninput=()=>$("demo").style.setProperty("--split",$("demoRange").value+"%");
+})();
 
 async function correctRoom(src,local=false){
 
@@ -379,7 +545,7 @@ async function correctRoom(src,local=false){
  const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
  if(!png)return src;
  rawRoom=src;fixedRoom=outputURL=URL.createObjectURL(png);
- $("correctionInfo").textContent=[restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décoche pour voir et télécharger la version brute sans relancer l’IA.";
+ $("correctionInfo").textContent=[restored?"Zones d’origine préservées":"",used?"Alignement local":"",color?"Teinte du bois":"",tint?"Balance des blancs":"",sharp?"Netteté":""].filter(Boolean).join(" · ")+". Décochez pour voir et télécharger la version brute sans relancer l’IA.";
  $("correction").hidden=false;
  return $("fidelity").checked?fixedRoom:rawRoom;
 }
@@ -432,67 +598,13 @@ async function renderBedroom(canvas,local,src){
   $("fidelityLabel").hidden=direct;
   $("correctionInfo").textContent=direct?
    "Montage local accéléré avec les surfaces de cette chambre. Aucun calcul LaMa.":
-   "Briques, fresque, prise gauche et plinthes. Décoche pour voir la version brute.";
+   "Briques, fresque, prise gauche et plinthes. Décochez pour voir la version brute.";
   $("correction").hidden=false;
   return direct||$("fidelity").checked?fixedRoom:rawRoom;
 }
-function clearResult(){stopMagic();$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}}function editMode(){clearResult();mask.hidden=!$("targeted").checked||!photo;$("maskTools").hidden=!$("targeted").checked} $("targeted").onchange=()=>{finishSam();editMode()};$("clear").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height)};$("paint").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{drawing=false;previous=null};const view=$("view"),slider=$("range");
+function clearResult(){$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}if(step===3)setStep(2,false);else updateSteps()}function editMode(){clearResult();mask.hidden=!$("targeted").checked||!photo;$("maskTools").hidden=!$("targeted").checked} $("targeted").onchange=()=>{finishSam();editMode()};$("clear").onclick=()=>{if(busy)return;finishSam();mask.parts=[];clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height)};$("paint").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{drawing=false;previous=null};const view=$("view"),slider=$("range");
 let drag=null;
 const motion=matchMedia("(prefers-reduced-motion: reduce)");
-let magicFrame=0,magicRevision=0,magicObserver=null;
-function stopMagic(){
- magicRevision++;
- cancelAnimationFrame(magicFrame);
- magicObserver?.disconnect();magicObserver=null;
- view.classList.remove("revealing");
- $("magicTrail").replaceChildren();
-}
-function revealResult(auto=false){
- stopMagic();
- if(slider.hidden)return;
- if(motion.matches){setSplit(auto?50:0);return}
- const revision=magicRevision,trail=$("magicTrail");
- slider.value=100;renderSplit();
- const start=()=>{
-  if(revision!==magicRevision||slider.hidden)return;
-  magicObserver?.disconnect();magicObserver=null;
-  const count=Math.max(14,Math.min(42,Math.round(view.clientHeight/14)));
-  for(let i=0;i<count;i++){
-   const star=document.createElement("i");
-   const rand=(a,b)=>a+Math.random()*(b-a);
-   star.style.cssText="--y:"+((i+.5)*100/count)+"%;--size:"+rand(5,17)+"px;--life:"+rand(450,900)+"ms;--delay:"+rand(-850,0)+"ms;--dx:"+rand(22,95)+"px;--dy:"+rand(-28,18)+"px";
-   trail.append(star);
-  }
-  trail.style.transform="translateX(100%)";
-  view.classList.add("revealing");
-  let begin;
-  function sweep(now){
-   if(revision!==magicRevision)return;
-   begin??=now;
-   const t=Math.min(1,(now-begin)/1750);
-   if(t>=1){setSplit(0);return}
-   const value=50*(1+Math.cos(Math.PI*t));
-   slider.value=value;
-   view.style.setProperty("--split",value+"%");
-   $("after").style.clipPath="inset(0 0 0 "+value+"%)";
-   trail.style.transform="translateX("+value+"%)";
-   magicFrame=requestAnimationFrame(sweep);
-  }
-  magicFrame=requestAnimationFrame(sweep);
- };
- const ready=()=>{
-  if(revision!==magicRevision)return;
-  if(!auto||typeof IntersectionObserver==="undefined"){start();return}
-  magicObserver=new IntersectionObserver(entries=>{
-   if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=.15))start();
-  },{threshold:.15});
-  magicObserver.observe(view);
- };
- $("after").decode().then(ready,()=>{if(revision===magicRevision)setSplit(0)});
-}
-$("magicReplay").onclick=()=>revealResult();
-motion.addEventListener?.("change",()=>{if(!slider.hidden)setSplit(50)});
-
 function renderSplit(){
  const value=Number(slider.value),width=view.clientWidth;
  $("divider").hidden=value===0||value===100;
@@ -506,14 +618,13 @@ function renderSplit(){
  slider.setAttribute("aria-valuetext",value===0?"Après":value===100?"Avant":Math.round(value)+" % avant, "+Math.round(100-value)+" % après");
 }
 function setSplit(value){
- stopMagic();
  slider.value=Math.max(0,Math.min(100,value));
  renderSplit();
 }
-slider.oninput=()=>{stopMagic();renderSplit()};
+slider.oninput=renderSplit;
 $("showBefore").onclick=()=>setSplit(100);
 $("showSplit").onclick=()=>setSplit(50);
-$("showAfter").onclick=()=>revealResult();
+$("showAfter").onclick=()=>setSplit(0);
 function moveCompare(e){
  if(drag!==e.pointerId||!view.classList.contains("compare"))return;
  const box=view.getBoundingClientRect();
@@ -531,8 +642,8 @@ view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>{if(drag===e.
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{if(!slider.hidden)renderSplit()}).observe(view);
 function refineMask(canvas){const scale=Math.min(1,768/Math.max(canvas.width,canvas.height)),c=document.createElement("canvas");c.width=Math.round(canvas.width*scale);c.height=Math.round(canvas.height*scale);const p=c.getContext("2d");p.drawImage(canvas,0,0,c.width,c.height);const d=p.getImageData(0,0,c.width,c.height),W=c.width,H=c.height,N=W*H,seen=new Uint8Array(N),queue=new Int32Array(N);for(let i=0;i<N;i++){if(seen[i]||d.data[4*i+3]>=128)continue;let head=0,tail=1,edge=false;queue[0]=i;seen[i]=1;while(head<tail){const k=queue[head++],x=k%W,y=(k/W)|0;if(!x||!y||x===W-1||y===H-1)edge=true;for(const j of [x>0?k-1:-1,x<W-1?k+1:-1,y>0?k-W:-1,y<H-1?k+W:-1])if(j>=0&&!seen[j]&&d.data[4*j+3]<128){seen[j]=1;queue[tail++]=j}}if(!edge&&tail<N*.018)for(let k=0;k<tail;k++){const j=4*queue[k];d.data[j]=239;d.data[j+1]=66;d.data[j+2]=58;d.data[j+3]=255}}p.putImageData(d,0,0);const out=canvas.getContext("2d");out.clearRect(0,0,canvas.width,canvas.height);out.drawImage(c,0,0,canvas.width,canvas.height)}
 function cleanFloor(layer,W,H,selection){const scale=Math.min(1,1024/Math.max(W,H)),c=document.createElement("canvas");c.width=Math.round(W*scale);c.height=Math.round(H*scale);const p=c.getContext("2d",{willReadFrequently:true});p.drawImage(layer.canvas,0,0,c.width,c.height);const d=p.getImageData(0,0,c.width,c.height),src=new Uint8ClampedArray(d.data),fw=floorSelection.width,fh=floorSelection.height;const floorPts=[];for(let y=0;y<fh;y+=2)for(let x=0;x<fw;x+=2)if(floorSelection.data[(y*fw+x)*floorSelection.channels]>=128)floorPts.push([x/fw,y/fh]);if(floorPts.length<20)return;const mc=document.createElement("canvas");mc.width=c.width;mc.height=c.height;const mp=mc.getContext("2d");mp.drawImage(selection,0,0,c.width,c.height);const ma=mp.getImageData(0,0,c.width,c.height).data;const rowMin=new Float32Array(fh).fill(1),rowMax=new Float32Array(fh).fill(0);for(const [x,y] of floorPts){const k=Math.round(y*fh);rowMin[k]=Math.min(rowMin[k],x);rowMax[k]=Math.max(rowMax[k],x)}let top=1;for(const q of floorPts)top=Math.min(top,q[1]);const lum=i=>.299*src[i]+.587*src[i+1]+.114*src[i+2];const ww=c.width,hh=c.height;for(let y=4;y<hh-4;y++)for(let x=4;x<ww-4;x++){const i=4*(y*ww+x);const row=Math.min(fh-1,Math.floor(y/hh*fh));let lo=1,hi=0;for(let k=Math.max(0,row-4);k<=Math.min(fh-1,row+4);k++){lo=Math.min(lo,rowMin[k]);hi=Math.max(hi,rowMax[k])}if(ma[i+3]<240||y/hh<top+.08||x/ww<lo||x/ww>hi||src[i]<src[i+2]+12)continue;const offsets=[-4,4,-4*ww,4*ww,-3*ww-3,-3*ww+3,3*ww-3,3*ww+3];const samples=offsets.map(o=>lum(i+4*o)).sort((a,b)=>a-b);const median=(samples[3]+samples[4])/2;if(median-lum(i)<28||samples[6]-samples[1]>45)continue;for(let k=0;k<3;k++){let sum=0;for(const o of offsets)sum+=src[i+4*o+k];d.data[i+k]=Math.round(.25*src[i+k]+.75*sum/8)}}p.putImageData(d,0,0);layer.drawImage(c,0,0,W,H)}
-async function composite(src,selection=mask){const result=new Image();result.src=src;await result.decode();const c=document.createElement("canvas"),p=c.getContext("2d");c.width=sourceBitmap.width;c.height=sourceBitmap.height;p.drawImage(sourceBitmap,0,0);const layer=document.createElement("canvas");layer.width=c.width;layer.height=c.height;const l=layer.getContext("2d");l.drawImage(result,0,0,c.width,c.height);if((selection!==mask||$("smoothFloor").checked)&&floorSelection&&["empty","curtains"].includes($("mode").value))cleanFloor(l,c.width,c.height,selection);l.globalCompositeOperation="destination-in";const radius=(selection===mask?Number($("feather").value):4)*Math.max(c.width,c.height)/1024; if(radius>0)l.filter="blur("+radius+"px)";
- if(selection!==mask&&radius>0&&$("mode").value==="empty"&&selection.width===c.width&&selection.height===c.height){
+async function composite(src,selection){const result=new Image();result.src=src;await result.decode();const c=document.createElement("canvas"),p=c.getContext("2d");c.width=sourceBitmap.width;c.height=sourceBitmap.height;p.drawImage(sourceBitmap,0,0);const layer=document.createElement("canvas");layer.width=c.width;layer.height=c.height;const l=layer.getContext("2d");l.drawImage(result,0,0,c.width,c.height);if(floorSelection&&["empty","curtains"].includes($("mode").value))cleanFloor(l,c.width,c.height,selection);l.globalCompositeOperation="destination-in";const radius=4*Math.max(c.width,c.height)/1024; if(radius>0)l.filter="blur("+radius+"px)";
+ if(radius>0&&$("mode").value==="empty"&&selection.width===c.width&&selection.height===c.height){
   l.filter="none";
   const alpha=selection.getContext("2d").getImageData(0,0,c.width,c.height);
   insideFeather(alpha.data,c.width,c.height,Math.round(radius));
@@ -543,45 +654,39 @@ async function composite(src,selection=mask){const result=new Image();result.src
  l.filter="none";subtractFixtures(l,selection);p.drawImage(layer,0,0);const blob=await new Promise(r=>c.toBlob(r,"image/png"));return URL.createObjectURL(blob)}
 function resetReference(){$("reference").value="";$("removeRef").hidden=true}
 function settings(){
- const stage=$("mode").value==="stage";
+ const mode=$("mode").value,stage=mode==="stage";
  $("engine").querySelector('[value="lama"]').disabled=stage;
  if(stage&&$("engine").value==="lama")$("engine").value="flux";
- const local=$("engine").value==="lama";
- $("roomBox").hidden=$("mode").value!=="empty";
- $("referenceBox").hidden=$("mode").value!=="empty";
- $("referenceBox").querySelector("small").textContent=local?"Vue vide avec exactement le même cadrage. Les zones détectées seront copiées localement depuis cette vue.":"Une vue vide de la même pièce peut guider la reconstruction.";
- $("password").hidden=document.querySelector('label[for="password"]').hidden=local;
- $("hint").textContent=local?"Détection et retrait automatiques sur cet appareil. Aucun crédit Cloudflare utilisé.":"Photo et éventuelles images complémentaires envoyées à Cloudflare. "+($("engine").value==="quality"?"Le modèle 9B peut consommer davantage de quota.":"");
- $("advanced").hidden=$("debugPanel").hidden=$("fluxNotice").hidden=local;
- if(local){
-  $("advanced").open=false;
-  $("targeted").checked=false;
-  mask.hidden=true;
-  drawing=false;
-  ctx.clearRect(0,0,mask.width,mask.height);
- }
- $("status").textContent=photo?"Photo prête.":"";
- $("generate").textContent="Générer";
- if(stage)$("targeted").checked=false;
+ const local=$("engine").value==="lama",units=UNITS[$("engine").value];
+ $("roomBox").hidden=$("referenceBox").hidden=mode!=="empty";
+ $("referenceBox").querySelector("small").textContent=local?"Vue vide avec exactement le même cadrage. Les zones détectées seront copiées depuis cette vue, sur votre appareil.":"Une vue vide de la même pièce peut guider la reconstruction.";
+ $("passwordBox").hidden=local;
+ $("hint").textContent=local?"Calcul sur votre appareil, gratuit et sans limite. Votre photo n’est pas envoyée.":
+  "Photo envoyée à Cloudflare. Coût : "+count(units,"unité")+" par "+(stage?"image.":"objet retiré.");
+ $("fluxTools").hidden=local||stage;
+ $("advanced").hidden=stage||local&&mode!=="empty";
+ if(local||stage)$("targeted").checked=false;
+ if(local){drawing=false;mask.parts=[];ctx.clearRect(0,0,mask.width,mask.height)}
+ setStatus(photo?"Photo prête.":"");
  finishSam();editMode();
 }
+function setStatus(text){$("status").classList.remove("error");$("status").textContent=text}
 $("roomKind").onchange=()=>{if(!busy)clearResult()};
 $("engine").onchange=$("mode").onchange=settings;
 $("reference").onchange=()=>{$("removeRef").hidden=!$("reference").files.length;clearResult()};
 $("removeRef").onclick=()=>{resetReference();clearResult()};
-async function extraImage(bitmap,overlay=false,selection=mask){
- const canvas=document.createElement("canvas"),p=canvas.getContext("2d");
- const scale=Math.min(1,1024/Math.max(bitmap.width,bitmap.height));
- canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
- p.drawImage(bitmap,0,0,canvas.width,canvas.height);
- if(overlay){p.globalAlpha=.78;p.drawImage(selection,0,0,canvas.width,canvas.height)}
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.9));
- if(!blob||blob.size>1000000)throw Error("Image complémentaire trop grande.");
- return blob;
-}
-async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(f);if(img.width*img.height>24000000){img.close();throw Error("Photo trop grande")}if(sourceBitmap){sourceBitmap.close();resetReference()}$('generate').textContent='Générer';if(sourceBitmap)$("roomKind").value="auto";roomMasks.delete(mask);sourceBitmap=img;samSession=null;floorSelection=null;samCache=null;samClickMode=false;mask.width=img.width;mask.height=img.height;const scale=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const s=1024/Math.max(img.width,img.height);w=Math.max(256,Math.round(img.width*s/32)*32);h=Math.max(256,Math.round(img.height*s/32)*32);if(original)URL.revokeObjectURL(original);original=URL.createObjectURL(f);$('before').src=original;$('before').hidden=false;$('placeholder').hidden=true;$('after').hidden=$('range').hidden=$('download').hidden=true;$('generate').disabled=false;$('autoMask').disabled=false;editMode();$('status').textContent='Photo prête.'}catch(e){$('status').textContent='Photo illisible.'}}$('drop').onclick=()=>$('file').click();$('drop').onkeydown=e=>{if(e.key==='Enter')$('file').click()};$('file').onchange=e=>load(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};$('generate').onclick=async()=>{if(busy||!photo)return;const local=$('engine').value==='lama'&&$('mode').value!=='stage';if(!local&&!$('password').value){$('status').textContent='Saisis ton mot de passe.';return}const targeted=!local&&$('targeted').checked;if(targeted&&!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>0)){$('status').textContent='Peins les zones à modifier avant de générer.';return}busy=true;$("roomKind").disabled=true;printRevision++;$("printFile").disabled=$("removePrint").disabled=true;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=true;const start=performance.now();$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=true;$('status').textContent='Génération en cours…';try{let src,localTiming="",direct=false;
-const area=!local&&$("mode").value==="empty"?await fluxSelection(targeted):null;
-$("status").textContent="Génération en cours…";
+async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(f);if(img.width*img.height>24000000){img.close();throw Error("Photo trop grande")}if(sourceBitmap){sourceBitmap.close();resetReference()}if(sourceBitmap)$("roomKind").value="auto";roomMasks.delete(mask);mask.parts=[];sourceBitmap=img;samSession=null;floorSelection=null;samCache=null;samClickMode=false;mask.width=img.width;mask.height=img.height;const scale=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const s=1024/Math.max(img.width,img.height);w=Math.max(256,Math.round(img.width*s/32)*32);h=Math.max(256,Math.round(img.height*s/32)*32);if(original)URL.revokeObjectURL(original);original=URL.createObjectURL(f);$('before').src=original;$('before').hidden=false;$('placeholder').hidden=true;$('generate').disabled=false;$('autoMask').disabled=false;editMode();setStatus('Photo prête.');setStep(2)}catch(e){report('Photo illisible ou trop grande (24 mégapixels au maximum).')}}$('drop').onclick=()=>$('file').click();$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';load(f)};$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};$('drop').ondragleave=()=>$('drop').classList.remove('over');$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files[0])};
+$("generate").onclick=async()=>{
+ if(busy||!photo)return;
+ const mode=$("mode").value,stage=mode==="stage",local=$("engine").value==="lama",targeted=!local&&!stage&&$("targeted").checked;
+ if(!local&&!$("password").value){report("Saisissez votre mot de passe.");$("password").focus();return}
+ if(targeted&&!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>0)){report("Sélectionnez les objets à retirer avant de générer.");return}
+ finishSam();
+ const start=performance.now(),controls=["engine","mode","roomKind","reference","removeRef","targeted","autoMask","samEnabled","samClick","samPlus","samMinus","samDone","paint","erase","clear","brush","feather","password","generate","file","drop","printFile","removePrint","fidelity"];
+ busy=true;printRevision++;controls.forEach(id=>$(id).disabled=true);updateSteps();
+ setStatus("Traitement en cours…");
+ try{
+let src,localTiming="",direct=false;
 if(local){
  const forceFull=$("fullLama").checked;
  clearResult();
@@ -623,20 +728,23 @@ if(local){
  localTiming=" "+(selection.roomInfo||"")+(selection.structure?selection.views+" vue(s) supplémentaire(s). "+(selection.twoPass?"Deux passes. ":"")+(selection.joints?"Joints prolongés. ":""):"")+(prior?"LaMa complet · surfaces du montage local conservées. ":selection.guided?"LaMa · surfaces guidées. ":"")+(reference?" Référence locale utilisée.":"")+" Détection "+((detected-started)/1000).toFixed(1)+" s, reconstruction "+((performance.now()-detected)/1000).toFixed(1)+" s (chargements inclus)."+(selection.review||"");
  outputURL=src;
  }
-}else{const f=new FormData();f.append('image',photo,'room.jpg');f.append('mode',$('mode').value);f.append('targeted',area||targeted?'yes':'no');f.append('engine',$('engine').value);
-if(!$("referenceBox").hidden&&$("reference").files.length){
- const ref=await createImageBitmap($("reference").files[0]);
- try{f.append("reference",await extraImage(ref),"reference.jpg")}finally{ref.close()}
+ if(!direct&&mode==="empty"){
+  try{src=await correctRoom(src,!$("reference").files.length)}catch(error){console.warn("Correction indisponible",error)}
+ }
+}else{
+ const {blob,info}=stage?await stageRoom():await eraseRoom(targeted);
+ clearResult();
+ outputURL=src=URL.createObjectURL(blob);localTiming=" "+info;
 }
-if(area||targeted)f.append("guide",await extraImage(sourceBitmap,true,area||mask),"guide.jpg");
-f.append('width',w);f.append('height',h);const r=await fetch('/api/edit',{method:'POST',headers:{Authorization:'Bearer '+$('password').value},body:f});const j=await r.json().catch(()=>{throw Error('Réponse Cloudflare illisible (HTTP '+r.status+')')});if(!r.ok)throw Error(j.error||'Erreur');src=j.image.startsWith('data:')?j.image:'data:image/png;base64,'+j.image;resetCorrection();
-if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}
-}
-if(area){src=await maskedFlux(src,area,targeted)}
-else if(!direct&&!targeted&&$("mode").value==="empty"){
- try{src=await correctRoom(src,local&&!$("reference").files.length)}catch(error){console.warn("Correction indisponible",error)}
-}
-if(targeted&&!area){src=await composite(src);if(outputURL)URL.revokeObjectURL(outputURL);outputURL=src}mask.hidden=true;$('view').classList.add('compare');$('divider').hidden=false;$('after').src=src;$('after').hidden=$('range').hidden=$('download').hidden=false;$('download').href=src;$('switcher').hidden=false;revealResult(true);$('status').textContent='Simulation terminée en '+((performance.now()-start)/1000).toFixed(1)+' s.'+(local?localTiming:' Tu peux générer une variante.');$('generate').textContent=local?'Générer':'Générer une variante'}catch(e){$('status').textContent=e.message}finally{busy=false;$("roomKind").disabled=false;$("printFile").disabled=$("removePrint").disabled=false;$('engine').disabled=$('reference').disabled=$('removeRef').disabled=false;$('autoMask').disabled=$('targeted').disabled=$('mode').disabled=$('generate').disabled=$('file').disabled=false}};
+  mask.hidden=true;
+  $("after").src=src;await $("after").decode();
+  $("view").classList.add("compare");
+  $("after").hidden=$("range").hidden=$("download").hidden=$("switcher").hidden=false;
+  setSplit(50);setStep(3);
+  setStatus("Terminé en "+((performance.now()-start)/1000).toFixed(1)+" s."+localTiming);
+ }catch(e){report(e.message)}
+ finally{busy=false;controls.forEach(id=>$(id).disabled=false);updateSteps()}
+};
 function matchesGrid(signature){
  const c=document.createElement("canvas");c.width=120;c.height=80;
  const g=c.getContext("2d");g.imageSmoothingQuality="high";
@@ -914,7 +1022,7 @@ async function localReference(file,selection){
    if(Math.max(...[0,1,2].map(k=>Math.abs(source[i+k]-ref[i+k])))<32)similar++;
   }
   if(Math.abs(img.width/img.height*sourceBitmap.height/sourceBitmap.width-1)>.015||!count||similar/count<.72)
-   throw Error("Cadrage ou lumière trop différents. Choisis une vue plus proche ou retire la référence.");
+   throw Error("Cadrage ou lumière trop différents. Choisissez une vue plus proche ou retirez la référence.");
   const url=URL.createObjectURL(file);
   try{return await composite(url,selection)}finally{URL.revokeObjectURL(url)}
  }finally{img.close()}
@@ -943,7 +1051,7 @@ async function runInference(input){
  try{
   return await new Promise((resolve,reject)=>{
    stop.onclick=()=>reject(new DOMException("Calcul LaMa annulé.","AbortError"));
-   worker.onerror=worker.onmessageerror=()=>reject(Error("LaMa n’a pas pu démarrer ou terminer le calcul. Réessaie."));
+   worker.onerror=worker.onmessageerror=()=>reject(Error("LaMa n’a pas pu démarrer ou terminer le calcul. Réessayez."));
    worker.onmessage=({data})=>{
     if(data.status){phase=data.status;tick();return}
     if(data.error)reject(Error(data.error));
@@ -1291,7 +1399,6 @@ let segmenterPromise, floorSelection=null, samPromise=null, samCache=null, samCl
 async function getSam(){if(!samPromise)samPromise=(async()=>{const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");const {env,SamModel,AutoProcessor,RawImage}=lib;env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+"/model-files/";env.remotePathTemplate="{model}/resolve/{revision}/";env.backends.onnx.wasm.numThreads=1;const id="Xenova/sam-vit-base",revision="e3c2fb674505d8153f119fcfb17f4308cd792796";const model=await SamModel.from_pretrained(id,{revision,device:"wasm",dtype:"q8",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement SAM : "+Math.round(p.progress||0)+" %"}});const processor=await AutoProcessor.from_pretrained(id,{revision});return {model,processor,RawImage}})().catch(e=>{samPromise=null;throw e});return samPromise}
 async function samCandidates(points,interactive=false,box=null){const {model,processor,RawImage}=await getSam();if(!samCache||samCache.url!==original){const image=await RawImage.fromBlob(await (await fetch(original)).blob());const initial=await processor(image);const embeddings=await model.get_image_embeddings(initial);samCache={url:original,image,embeddings}}const {image,embeddings}=samCache;const inputs=await processor(image,box?{input_boxes:[[[box.xmin*image.width,box.ymin*image.height,box.xmax*image.width,box.ymax*image.height]]]}:{input_points:interactive?[[points.map(p=>[p[0]*image.width,p[1]*image.height])]]:[points.map(p=>[[p[0]*image.width,p[1]*image.height]])],...(interactive?{input_labels:[[points.map(p=>p[2])]]}:{})});const outputs=await model({...inputs,...embeddings});const masks=await processor.post_process_masks(outputs.pred_masks,inputs.original_sizes,inputs.reshaped_input_sizes);const t=masks[0],dims=t.dims,H=dims.at(-2),W=dims.at(-1),K=dims.at(-3),N=W*H;if(t.data.length!==(interactive?1:points.length)*K*N)throw Error("Dimensions SAM inattendues");return {W,H,K,N,data:t.data,scores:outputs.iou_scores.data}}
 function samCanvas(W,H,data,offset){const c=document.createElement("canvas");c.width=W;c.height=H;const p=c.getContext("2d"),d=p.createImageData(W,H);for(let i=0;i<W*H;i++){d.data[4*i]=239;d.data[4*i+1]=66;d.data[4*i+2]=58;d.data[4*i+3]=data[offset+i]?255:0}p.putImageData(d,0,0);return c}
-const progressObserver=new MutationObserver(()=>{const el=$("autoProgress");if(el)el.textContent=$("autoMask").disabled&&photo?$("status").textContent:""});progressObserver.observe($("status"),{childList:true,subtree:true,characterData:true});
 let owlPromise;
 async function detectOwl(union,segments){if(!owlPromise)owlPromise=(async()=>{const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+"/model-files/";env.remotePathTemplate="{model}/resolve/{revision}/";env.backends.onnx.wasm.numThreads=1;return pipeline("zero-shot-object-detection","Xenova/owlvit-base-patch32",{revision:"main",dtype:"q8",device:"wasm",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement OWL-ViT : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})})().catch(e=>{owlPromise=null;throw e});const detector=await owlPromise;const labels=$("mode").value==="declutter"?["small box","lamp","pillow"]:["bed frame","bed","headboard","mattress","pillow","desk","writing table","table","chair","upholstered bench","bench","ottoman","cabinet","bedside table","nightstand","television","rug","desk lamp","lamp","sofa","wardrobe"];$("status").textContent="OWL-ViT : localisation du mobilier…";const results=(await detector(original,labels,{threshold:.12,percentage:true})).flat().map(o=>({...o,pass:"global"}));
 const src=await createImageBitmap(await (await fetch(original)).blob());
@@ -1309,11 +1416,11 @@ for(let j=0;j<chosen.length;j++){const job=chosen[j];$("status").textContent="Co
 const target=union.getContext("2d");const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;const p=tmp.getContext("2d");p.drawImage(union,0,0,W,H);const old=p.getImageData(0,0,W,H).data;for(let i=0;i<N;i++)accepted[i]|=(old[4*i+3]>=128&&!removed[i])?1:0;const refined=samCanvas(W,H,accepted,0);target.clearRect(0,0,union.width,union.height);target.drawImage(refined,0,0,union.width,union.height);$("diagnostics").textContent+="\nSAM : "+good+"/"+chosen.length+" zones affinées automatiquement.";return good;
 }
 let samSession=null,samLabel=1;
-function finishSam(){samSession=null;samClickMode=false}
-function startSam(label){if(!photo||busy)return;$("targeted").checked=true;editMode();if(!samSession){if(!label){$("status").textContent="Commence par un point à inclure.";return}const base=document.createElement("canvas");base.width=mask.width;base.height=mask.height;base.getContext("2d").drawImage(mask,0,0);samSession={base,points:[]}}samLabel=label;samClickMode=true;$("status").textContent=label?"Clique sur le meuble à inclure.":"Clique sur la zone à exclure."}
+function finishSam(){if(samSession?.part)(mask.parts??=[]).push(samSession.part);samSession=null;samClickMode=false}
+function startSam(label){if(!photo||busy)return;$("targeted").checked=true;editMode();if(!samSession){if(!label){$("status").textContent="Commencez par un point à inclure.";return}const base=document.createElement("canvas");base.width=mask.width;base.height=mask.height;base.getContext("2d").drawImage(mask,0,0);samSession={base,points:[]}}samLabel=label;samClickMode=true;$("status").textContent=label?"Cliquez sur le meuble à inclure.":"Cliquez sur la zone à exclure."}
 $("samClick").onclick=()=>{if(busy)return;finishSam();startSam(1)};
-$("samPlus").onclick=()=>startSam(1);$("samMinus").onclick=()=>startSam(0);$("samDone").onclick=()=>{if(busy)return;finishSam();$("status").textContent="Meuble validé. Tu peux sélectionner le suivant."};
-async function selectSamAt(x,y,label){if(busy||!photo||!samSession)return;busy=true;const controls=["engine","autoMask","generate","file","targeted","mode","samClick","samPlus","samMinus","samDone"];controls.forEach(id=>$(id).disabled=true);const session=samSession;const next=[...session.points,[Math.max(0,Math.min(.99999,x)),Math.max(0,Math.min(.99999,y)),label===0?0:samLabel]];try{if(next.length>24)throw Error("Valide le meuble avant de poursuivre.");if(!next.some(p=>p[2]===1))throw Error("Ajoute d’abord un point positif.");$("status").textContent="SAM : affinage multipoint…";const r=await samCandidates(next,true);let best=-1,score=-Infinity;for(let k=0;k<r.K;k++){const off=k*r.N;let area=0;for(let i=0;i<r.N;i++)area+=r.data[off+i]?1:0;if(area/r.N>.42||area/r.N<.0005)continue;const matches=next.every(p=>Boolean(r.data[off+Math.min(r.H-1,Math.floor(p[1]*r.H))*r.W+Math.min(r.W-1,Math.floor(p[0]*r.W))])===Boolean(p[2]));if(matches&&r.scores[k]>score){score=r.scores[k];best=k}}if(best<0)throw Error("Aucun contour ne respecte tous les points. Dernier clic ignoré.");ctx.globalCompositeOperation="source-over";ctx.clearRect(0,0,mask.width,mask.height);ctx.drawImage(session.base,0,0);ctx.drawImage(samCanvas(r.W,r.H,r.data,best*r.N),0,0,mask.width,mask.height);session.points=next;$("status").textContent=next.length+" point(s) SAM. Ajoute ou exclus une zone, puis valide le meuble."}catch(e){$("status").textContent="SAM : "+e.message}finally{busy=false;controls.forEach(id=>$(id).disabled=false)}}
+$("samPlus").onclick=()=>startSam(1);$("samMinus").onclick=()=>startSam(0);$("samDone").onclick=()=>{if(busy)return;finishSam();$("status").textContent="Meuble validé. Vous pouvez sélectionner le suivant."};
+async function selectSamAt(x,y,label){if(busy||!photo||!samSession)return;busy=true;const controls=["engine","autoMask","generate","file","targeted","mode","samClick","samPlus","samMinus","samDone"];controls.forEach(id=>$(id).disabled=true);const session=samSession;const next=[...session.points,[Math.max(0,Math.min(.99999,x)),Math.max(0,Math.min(.99999,y)),label===0?0:samLabel]];try{if(next.length>24)throw Error("Validez le meuble avant de poursuivre.");if(!next.some(p=>p[2]===1))throw Error("Ajoutez d’abord un point positif.");$("status").textContent="SAM : affinage multipoint…";const r=await samCandidates(next,true);let best=-1,score=-Infinity;for(let k=0;k<r.K;k++){const off=k*r.N;let area=0;for(let i=0;i<r.N;i++)area+=r.data[off+i]?1:0;if(area/r.N>.42||area/r.N<.0005)continue;const matches=next.every(p=>Boolean(r.data[off+Math.min(r.H-1,Math.floor(p[1]*r.H))*r.W+Math.min(r.W-1,Math.floor(p[0]*r.W))])===Boolean(p[2]));if(matches&&r.scores[k]>score){score=r.scores[k];best=k}}if(best<0)throw Error("Aucun contour ne respecte tous les points. Dernier clic ignoré.");ctx.globalCompositeOperation="source-over";ctx.clearRect(0,0,mask.width,mask.height);ctx.drawImage(session.base,0,0);ctx.drawImage(samCanvas(r.W,r.H,r.data,best*r.N),0,0,mask.width,mask.height);session.points=next;session.part={mask:{data:Uint8Array.from({length:r.N},(_,i)=>r.data[best*r.N+i]?255:0),width:r.W,height:r.H,channels:1}};$("status").textContent=next.length+" point(s) SAM. Ajoutez ou excluez une zone, puis validez le meuble."}catch(e){$("status").textContent="SAM : "+e.message}finally{busy=false;controls.forEach(id=>$(id).disabled=false)}}
 // Extend furniture contours on a small working grid. Protect windows and
 // curtains; add larger margins on the floor side for feet and cast shadows.
 function extendFurniture(union,segments,plan){
@@ -1827,11 +1934,11 @@ async function sideViews(segments,segmenter,coverage,plan){
 }
 
 function roomSegmenter(){
-  if(!segmenterPromise)segmenterPromise=(async()=>{let lib;try{lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2")}catch(e){try{lib=await import("https://esm.sh/@huggingface/transformers@3.7.2")}catch(e){throw Error("Bibliothèque IA inaccessible (CDN). Vérifie les bloqueurs de contenu.")}}const {pipeline,env,RawImage}=lib;env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+'/model-files/';env.remotePathTemplate='{model}/resolve/{revision}/';env.backends.onnx.wasm.numThreads=1;let detector;try{const base=location.origin+"/model-files/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/";for(const name of ["config.json","preprocessor_config.json"]){let response;try{response=await fetch(base+name,{cache:"no-cache"})}catch(e){throw Error("Accès réseau impossible : "+base+name)}if(!response.ok)throw Error("HTTP "+response.status+" : "+base+name);await response.json()}detector=await pipeline("image-segmentation","Xenova/segformer-b0-finetuned-ade-512-512",{device:"wasm",dtype:"fp32",revision:"63d300a3407d18a85b0662c05536a02fb848ecfc",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement IA : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})}catch(e){throw Error("Chargement modèle/ONNX : "+e.message)}return async(url,opts)=>detector(await RawImage.fromBlob(await (await fetch(url)).blob()),opts)})().catch(e=>{segmenterPromise=null;throw e});
+  if(!segmenterPromise)segmenterPromise=(async()=>{let lib;try{lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2")}catch(e){try{lib=await import("https://esm.sh/@huggingface/transformers@3.7.2")}catch(e){throw Error("Bibliothèque IA inaccessible (CDN). Vérifiez les bloqueurs de contenu.")}}const {pipeline,env,RawImage}=lib;env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+'/model-files/';env.remotePathTemplate='{model}/resolve/{revision}/';env.backends.onnx.wasm.numThreads=1;let detector;try{const base=location.origin+"/model-files/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/";for(const name of ["config.json","preprocessor_config.json"]){let response;try{response=await fetch(base+name,{cache:"no-cache"})}catch(e){throw Error("Accès réseau impossible : "+base+name)}if(!response.ok)throw Error("HTTP "+response.status+" : "+base+name);await response.json()}detector=await pipeline("image-segmentation","Xenova/segformer-b0-finetuned-ade-512-512",{device:"wasm",dtype:"fp32",revision:"63d300a3407d18a85b0662c05536a02fb848ecfc",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement IA : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})}catch(e){throw Error("Chargement modèle/ONNX : "+e.message)}return async(url,opts)=>detector(await RawImage.fromBlob(await (await fetch(url)).blob()),opts)})().catch(e=>{segmenterPromise=null;throw e});
   return segmenterPromise;
 }
 async function detectFurniture(mask,automatic){
-  roomMasks.delete(mask);
+  roomMasks.delete(mask);mask.parts=[];
  const ctx=mask.getContext("2d");
  $("status").textContent="Chargement du détecteur local (première utilisation plus longue)…";
   const segmenter=await roomSegmenter();
@@ -1871,9 +1978,11 @@ async function detectFurniture(mask,automatic){
   const living=automatic&&!mask.fluxMask&&plan?.kind==="living";
   if(living)await livingViews(mask,segments,segmenter,selected);
   if(!mask.structure&&automatic&&plan&&selected.length)selected.push(...await sideViews(segments,segmenter,coverage,plan));
-  if(!selected.length&&automatic)throw Error("LaMa n’a détecté aucun meuble à retirer. Essaie une autre photo.");
+  if(!selected.length&&automatic)throw Error("LaMa n’a détecté aucun meuble à retirer. Essayez une autre photo.");
   if(!selected.length){$("targeted").checked=true;editMode();throw Error("Aucun masque de mobilier fiable. Résultats : "+segments.map(o=>o.label+" "+(o.score==null?"n/a":Math.round(o.score*100)+"%")+" / surface "+Math.round(coverage(o)*100)+"%").join("; "))}
   if(!automatic){$("targeted").checked=true;editMode()}
+  // One entry per detected category, used to process objects one by one.
+  mask.parts=selected.map(o=>({label:o.label,mask:o.mask}));
   ctx.clearRect(0,0,mask.width,mask.height);ctx.globalCompositeOperation="source-over";
   const union=document.createElement("canvas");union.width=mask.width;union.height=mask.height;const u=union.getContext("2d");
   for(const item of selected){const m=item.mask;const c=document.createElement("canvas");c.width=m.width;c.height=m.height;const p=c.getContext("2d"),d=p.createImageData(m.width,m.height);for(let i=0;i<m.width*m.height;i++){d.data[i*4]=239;d.data[i*4+1]=66;d.data[i*4+2]=58;d.data[i*4+3]=m.data[i*m.channels]>=128?255:0}p.putImageData(d,0,0);u.drawImage(c,0,0,union.width,union.height)}
@@ -1889,7 +1998,7 @@ async function detectFurniture(mask,automatic){
    subtractFixtures(u,mask);
   }
   const pixels=u.getImageData(0,0,union.width,union.height).data;let count=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=128)count++;if(automatic&&!count)throw Error("LaMa n’a trouvé aucune zone à reconstruire.");
-  if(count/(union.width*union.height)>0.60){ctx.clearRect(0,0,mask.width,mask.height);throw Error(automatic?"La détection couvre trop de surface. Essaie une vue plus dégagée.":"Masque automatique trop étendu : sélection annulée pour protéger la pièce. Utilise le pinceau.")}const pad=Math.max(2,Math.round(Math.max(mask.width,mask.height)*(automatic ? .010 : refined ? .003 : .006)));
+  if(count/(union.width*union.height)>0.60){ctx.clearRect(0,0,mask.width,mask.height);throw Error(automatic?"La détection couvre trop de surface. Essayez une vue plus dégagée.":"Masque automatique trop étendu : sélection annulée pour protéger la pièce. Utilisez le pinceau.")}const pad=Math.max(2,Math.round(Math.max(mask.width,mask.height)*(automatic ? .010 : refined ? .003 : .006)));
   for(const [x,y] of [[0,0],[-pad,0],[pad,0],[0,-pad],[0,pad],[-pad,-pad],[pad,-pad],[-pad,pad],[pad,pad]])ctx.drawImage(union,x,y);
   if(plan){
    if(plan.kind==="living")mask.wall=segments.find(o=>labelOf(o)==="wall")?.mask;
@@ -1902,13 +2011,13 @@ async function detectFurniture(mask,automatic){
    const name={bath:"Salle de bain / WC",kitchen:"Cuisine",living:"Pièce de vie"}[plan.kind];
    mask.roomInfo=name+" · "+selected.length+(selected.length===1?" catégorie sélectionnée. ":" catégories sélectionnées. ");
   }
-  if(!automatic)$("status").textContent=selected.map(o=>o.label).join(", ")+" : "+selected.length+" zone(s) détectée(s). "+refined+" contours affinés automatiquement. Vérifie le masque avant de générer.";
+  if(!automatic)$("status").textContent=selected.map(o=>o.label).join(", ")+" : "+selected.length+" zone(s) détectée(s). "+refined+" contours affinés automatiquement. Vérifiez le masque avant de générer.";
 }
 $("autoMask").onclick=async()=>{
  if(!photo||busy)return;
- finishSam();busy=true;
+ finishSam();setStatus("");busy=true;updateSteps();
  const controls=["engine","autoMask","generate","file","targeted","mode","samEnabled","samClick","samPlus","samMinus","samDone"];
  controls.forEach(id=>$(id).disabled=true);
  try{await detectFurniture(mask,false)}catch(e){$("status").textContent="Détection automatique indisponible : "+String(e.message).slice(0,2000)+". Le pinceau manuel reste disponible."}
- finally{busy=false;controls.forEach(id=>$(id).disabled=false)}
+ finally{busy=false;controls.forEach(id=>$(id).disabled=false);updateSteps()}
 };settings();</script></body></html>
