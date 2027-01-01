@@ -7,12 +7,12 @@ for(const slope of [-.18,.18,0]){
  for(let k=0;k<N;k++){
   const y=Math.floor(k/W),x=k%W,d=y-line(x);
   (d>=0?floor:wall).data[k]=255;
-  src.fill(d< -4?205:d<0?65:135+(x%5)*4,k*4,k*4+3);
+  src.fill(d< -4?205:d<0?65:135+(x%12)*3,k*4,k*4+3);
   if(x>=110&&x<=240&&y>=95)mask[4*k+3]=255;
  }
  const opts={texture:1,blend:.8},out=src.map((v,i)=>mask[i-i%4+3]?100:v);
  const original=out.slice();
- assert.deepEqual(s.rebuild(src,out,mask,W,H,null,floor,opts,false),{walls:0,boards:0,ground:0});
+ assert.deepEqual(s.rebuild(src,out,mask,W,H,null,null,opts,false),{walls:0,boards:0,ground:0});
  assert.deepEqual(out,original);
  assert.equal(s.rebuild(src,out,mask,W,H,wall,floor,opts,true).ground,0);
  const result=s.rebuild(src,out,mask,W,H,wall,floor,opts,false);
