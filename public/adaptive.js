@@ -25,8 +25,12 @@ const adaptive=(()=>{
   toggle.checked=state.enabled;
   toggle.onchange=()=>{state.enabled=toggle.checked;current=null;el("learning").hidden=true;save()};
   el("forget").onclick=()=>{
-   if(!confirm("Effacer les réglages et les évaluations LaMa de ce navigateur ?"))return;
+   if(!confirm("Effacer les masques, les réglages et les évaluations LaMa de ce navigateur ?"))return;
    reset();state.history=[];
+   if(typeof localMasks!=="undefined"){
+    maskEpoch++;clearTimeout(selectionTimer);
+    localMasks.clear().then(()=>{el("savedMask").textContent="Masques enregistrés effacés."},()=>{el("savedMask").textContent="Échec de l’effacement des masques."});
+   }
    try{localStorage.removeItem(key);save()}catch{el("memoryCount").textContent="Effacement du stockage impossible."}
   };
   for(const button of el("learning").querySelectorAll("[data-rate]")){
@@ -50,6 +54,9 @@ const adaptive=(()=>{
   const seat=area(/^(sofa|couch|armchair|chair|table|desk)$/);
   const group=kind!=="living"?kind:bed>.015?"bedroom":seat>.025?"lounge":"other";
   const vector=[Math.min(2,selection.width/selection.height)/2,bed+seat,area(/^floor$/),area(/^wall$/),area(/^(rug|carpet|mat)$/)].map(v=>Math.round(v*100)/100);
+  applyProfile(selection,group,vector);
+ }
+ function applyProfile(selection,group,vector){
   const similar=state.enabled?state.history.filter(t=>t.group===group&&vector.reduce((n,v,i)=>n+Math.abs(v-t.vector[i]),0)<.42):[];
   const previous=similar.slice().reverse().find(t=>t.rating);
   let level=previous?.level??0;
@@ -181,5 +188,5 @@ const adaptive=(()=>{
  function penalty(trial){
   return (trial.checked?trial.residuals.length*3:4)+(trial.blur?2:0)+(trial.review?1:0);
  }
- return {penalty,init,reset,analyze,profile,record,complete,refinePlanes,checkEdges,inspect};
+ return {applyProfile,penalty,init,reset,analyze,profile,record,complete,refinePlanes,checkEdges,inspect};
 })();
