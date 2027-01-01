@@ -58,8 +58,9 @@ const adaptive=(()=>{
   const soft=previous?.rating==="blur"||!!previous?.soft;
   const good=similar.slice().reverse().find(t=>t.rating==="ok"&&t.recipe);
   const recipe=previous?.recipe||good?.recipe||{};
+  const matched=similar.slice().reverse().find(t=>t.rating==="ok"&&t.pattern&&t.recipe);
   const bounded=(n,f,min,max)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):f;
-  const texture=bounded(bounded(recipe.texture,1,.65,1.65)+(previous?.rating==="blur" ? .23 : 0),1,.65,1.65);
+  const texture=bounded(bounded(previous?.rating==="ok"||previous?.rating==="blur"?recipe.texture:matched?.recipe.texture??recipe.texture,1,.65,1.65)+(previous?.rating==="blur" ? .23 : 0),1,.65,1.65);
   const blend=bounded(bounded(recipe.blend,.82,.45,.95)+(previous?.rating==="blur"?-.1:0),.82,.45,.95);
   const fringe=bounded(bounded(recipe.fringe,1,0,3)+(previous?.rating==="miss"?1:previous?.rating==="excess"?-1:0),1,0,3);
   selection.learning={group,vector,level,soft,texture,blend,fringe,reused:!!previous};
@@ -69,7 +70,7 @@ const adaptive=(()=>{
   if(state.enabled&&selection?.learning){
    const {group,vector,level,soft}=selection.learning;
    const {texture,blend,fringe}=selection.learning;
-   current={group,vector,level,soft,recipe:{texture,blend,fringe},blur:!!selection.blur,ms:Math.round(ms),coverage:selection.coverage,warning:!!selection.review,residuals:selection.residuals||[],views:selection.views||0,passes:selection.twoPass?2:1,at:Date.now(),rating:""};
+   current={group,vector,level,soft,pattern:!!selection.surfaces?.pattern,recipe:{texture,blend,fringe},blur:!!selection.blur,ms:Math.round(ms),coverage:selection.coverage,warning:!!selection.review,residuals:selection.residuals||[],views:selection.views||0,passes:selection.twoPass?2:1,at:Date.now(),rating:""};
    state.history.push(current);state.history=state.history.slice(-limit);save();
   }
   display();
@@ -86,7 +87,7 @@ const adaptive=(()=>{
     return {label:o.label,score:o.score,mask:{width,height,channels:1,data:pixels}};
    });
    if(compact.reduce((sum,o)=>sum+o.mask.data.length,0)>12582912)return list;
-   if(frames.size>=5)frames.delete(frames.keys().next().value);
+   if(frames.size>=6)frames.delete(frames.keys().next().value);
    frames.set(key,compact);
   }
   return frames.get(key).map(o=>({...o,mask:{...o.mask,data:o.mask.data.slice()}}));
@@ -165,17 +166,20 @@ const adaptive=(()=>{
   c.getContext("2d").drawImage(image,0,0,c.width,c.height);
   const url=URL.createObjectURL(await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.9)));
   try{
-   const names={bed:"lit",pillow:"oreiller",blanket:"couverture",rug:"tapis",carpet:"tapis",sofa:"canapé",chair:"chaise",armchair:"fauteuil",table:"table",nightstand:"chevet",desk:"bureau",television:"téléviseur",wardrobe:"armoire"};
+   const names={headboard:"tête de lit",mattress:"matelas",bench:"banc",seat:"siège",ottoman:"pouf",bed:"lit",pillow:"oreiller",blanket:"couverture",rug:"tapis",carpet:"tapis",sofa:"canapé",chair:"chaise",armchair:"fauteuil",table:"table",nightstand:"chevet",desk:"bureau",television:"téléviseur",wardrobe:"armoire"};
    const found=new Set();
    for(const o of await segmenter(url,{})){
     const label=o.label.split(",")[0].trim().toLowerCase();
     if(!Object.hasOwn(names,label)||kind!=="living"&&label==="table")continue;
     const m=o.mask;let n=0;
     for(let i=0;i<m.width*m.height;i++)if(m.data[i*m.channels]>=128)n++;
-    if(n>m.width*m.height*.007)found.add(names[label]);
+    if(n>m.width*m.height*(/^(nightstand|chair|seat|pillow|headboard)$/.test(label)?.003:.007))found.add(names[label]);
    }
    return [...found];
   }finally{URL.revokeObjectURL(url)}
  }
- return {init,reset,analyze,profile,record,complete,refinePlanes,checkEdges,inspect};
+ function penalty(trial){
+  return (trial.checked?trial.residuals.length*3:4)+(trial.blur?2:0)+(trial.review?1:0);
+ }
+ return {penalty,init,reset,analyze,profile,record,complete,refinePlanes,checkEdges,inspect};
 })();
