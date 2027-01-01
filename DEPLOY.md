@@ -20,7 +20,7 @@ Dans le Worker : Settings > Variables and Secrets > ajoutez le secret `APP_PASSW
 
 ## 3. Budget quotidien
 
-`FLUX_DAILY_BUDGET` dans `wrangler.jsonc`, 200 unités par défaut. FLUX 4B coûte 1 unité par génération et FLUX 9B 13 unités. Un retrait de meubles compte une génération par objet. Le compteur repart à zéro à minuit UTC. Modifiez la valeur dans le fichier : un changement fait dans le tableau de bord est écrasé au déploiement suivant.
+`FLUX_DAILY_BUDGET` dans `wrangler.jsonc`, 200 unités par défaut. FLUX 4B coûte 1 unité par génération et FLUX 9B 13 unités. Un retrait de meubles compte une génération par objet. En qualité standard, un objet resté en place peut donner lieu à un second essai, soit 1 unité de plus, si le budget le permet. Le compteur repart à zéro à minuit UTC. Modifiez la valeur dans le fichier : un changement fait dans le tableau de bord est écrasé au déploiement suivant.
 
 Ces unités sont propres à l’application. Elles ne correspondent ni aux neurones ni aux euros facturés par Cloudflare.
 

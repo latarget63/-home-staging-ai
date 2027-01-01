@@ -82,7 +82,7 @@ summary+.group{border-top:0;margin-top:4px}
 @media(max-width:360px){#steps button{font-size:11.5px}}
 :is(input,select,button)+small{margin-top:6px}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
-</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.1</span></div></header>
+</style></head><body><header><div class="bar"><svg width="28" height="30" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 32V13L17 3l15 10v19H2ZM9 32V17l8-5.5 8 5.5v15M17 12v20"/></svg>Home Staging AI<span id="version">Version 5.2</span></div></header>
 <main>
 <div id="intro"><div><h1>Présentez vos biens sous leur meilleur jour</h1><p>Retirez les meubles d’une photo ou proposez un aménagement. Les murs, les sols et les équipements fixes visibles sont conservés.</p></div>
 <div><div id="demo" class="split"><div id="demoEmpty" class="placeholder"><svg viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
@@ -101,6 +101,10 @@ summary+.group{border-top:0;margin-top:4px}
 <label for="mode">Transformation</label><select id="mode"><option value="empty">Retirer les meubles</option><option value="declutter">Désencombrer (garder les grands meubles)</option><option value="stage">Home staging moderne</option></select>
 <label for="engine">Qualité</label><select id="engine"><option value="lama">Gratuite · sur votre appareil (LaMa)</option><option value="flux">Standard · 1 unité (FLUX 4B)</option><option value="quality" selected>Haute · 13 unités (FLUX 9B)</option></select><small id="hint"></small>
 <div id="passwordBox"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password"><small id="budget" role="status"></small></div>
+<div id="maskTools" class="group" hidden><h3>Votre sélection</h3><small id="planned" role="status"></small>
+<div class="tools"><button type="button" id="samClick">Ajouter un meuble en cliquant</button><button type="button" id="paint">Peindre</button><button type="button" id="erase">Gommer</button><button type="button" id="autoMask">Relancer la détection</button><button type="button" id="clear">Tout effacer</button></div>
+<div id="samTools" hidden><small>Cliquez sur le meuble. Ajoutez un clic « Inclure » s’il en manque une partie, « Exclure » si la sélection déborde.</small><div class="tools"><button id="samPlus" type="button">Inclure</button><button id="samMinus" type="button">Exclure</button><button id="samDone" type="button">Valider le meuble</button></div></div>
+<label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45"></div>
 <details id="advanced"><summary>Options avancées</summary>
 <div id="roomBox" class="group"><label for="roomKind">Type de pièce</label><select id="roomKind">
 <option value="auto">Détection automatique</option>
@@ -110,11 +114,7 @@ summary+.group{border-top:0;margin-top:4px}
 </select><small>Précisez la pièce pour mieux protéger les équipements intégrés.</small></div>
 <div id="referenceBox" class="group"><label for="reference">Photo de la pièce vide (facultatif)</label><small>Une vue vide de la même pièce peut guider la reconstruction.</small><input type="file" id="reference" accept="image/*"><button type="button" id="removeRef" hidden>Retirer la référence</button></div>
 <div id="fluxTools" class="group"><label for="feather">Douceur des raccords</label><input id="feather" type="range" min="0" max="12" value="6">
-<label class="check"><input id="targeted" type="checkbox">Choisir moi-même les objets à retirer</label><small>Chaque objet sélectionné est traité séparément. Le reste de la photo n’est pas modifié.</small>
-<div id="maskTools" hidden><button id="autoMask" type="button" disabled>Détecter les meubles</button><small>Analyse gratuite sur votre appareil. Vérifiez la sélection rouge avant de générer.</small>
-<label class="check"><input id="samEnabled" type="checkbox" checked>Affiner les contours (SegFormer, OWL-ViT et SAM)</label>
-<h3 style="margin-top:18px">Pinceau</h3><div class="tools"><button id="paint" type="button">Peindre</button><button id="erase" type="button">Gomme</button><button id="clear" type="button">Tout effacer</button></div><label for="brush">Taille du pinceau</label><input id="brush" type="range" min="10" max="120" value="45">
-<h3 style="margin-top:18px">Sélection par clic (SAM)</h3><div class="tools"><button type="button" id="samClick">Sélectionner un meuble</button><button id="samPlus" type="button">Inclure</button><button id="samMinus" type="button">Exclure</button><button id="samDone" type="button">Valider le meuble</button></div><small>Cliquez plusieurs fois sur le même meuble. Maj + clic exclut une zone. Validez avant de passer au suivant.</small></div>
+<label class="check"><input id="samEnabled" type="checkbox" checked>Affiner les contours (SegFormer, OWL-ViT et SAM)</label><small>Plus précis, mais l’analyse est plus longue.</small>
 <details id="debugPanel"><summary>Diagnostic de détection</summary><pre id="diagnostics" style="white-space:pre-wrap"></pre></details></div>
 </details>
 <button type="button" id="generate" class="primary" disabled>Générer</button></section>
@@ -324,32 +324,20 @@ async function finishBedroom(ctx,original,useFloor){
  }
  ctx.putImageData(frame,0,0);
 }
-// Freeze the same footprint for the annotation and the final PNG.
-async function fluxSelection(manual){
- const area=document.createElement("canvas");
- area.width=sourceBitmap.width;area.height=sourceBitmap.height;
- const g=area.getContext("2d",{willReadFrequently:true});
- if(manual)g.drawImage(mask,0,0);
- else{
-  area.fluxMask=true;
-  try{await detectFurniture(area,true)}
-  catch(e){
-   console.warn(e);
-   throw Error("Sélection automatique indisponible. Dans « Options avancées », cochez « Choisir moi-même les objets à retirer » et sélectionnez-les. Aucune génération lancée.");
-  }
- }
- const image=g.getImageData(0,0,area.width,area.height),d=image.data;
- let count=0;
- for(let i=0;i<d.length;i+=4){
-  if(d[i+3]<(manual?1:128)){d[i+3]=0;continue}
-  d[i]=239;d[i+1]=66;d[i+2]=58;d[i+3]=255;count++;
- }
- if(!count||(!manual&&count>area.width*area.height*.60))
-  throw Error("Sélection vide ou trop large. Dans « Options avancées », cochez « Choisir moi-même les objets à retirer ». Aucune génération lancée.");
- g.putImageData(image,0,0);
- return area;
+// FLUX removes exactly what the visible red selection covers.
+const removing=()=>$("engine").value!=="lama"&&$("mode").value!=="stage";
+mask.fluxMask=true;
+function fluxSelection(){
+ const W=mask.width,H=mask.height,selected=ctx.getImageData(0,0,W,H).data;
+ return {W,H,selected,...splitObjects(selected,W,H,mask.parts)};
 }
-
+// Keep the button and the cost in step with the selection.
+function updatePlan(){
+ if(!removing()||!photo){$("generate").textContent="Générer";$("planned").textContent="";return}
+ const n=fluxSelection().objects.length,units=UNITS[$("engine").value];
+ $("generate").textContent=n?"Retirer "+count(n,"objet")+" · "+count(n*units,"unité"):"Détecter les meubles";
+ $("planned").textContent=n?count(n,"objet")+". Tout ce qui est en rouge sera retiré.":"Aucun objet sélectionné.";
+}
 // Two distance passes soften only the INSIDE rim. The photo boundary
 // is not a mask boundary when furniture extends out of frame.
 function insideFeather(d,W,H,r){
@@ -392,16 +380,13 @@ function scaled(source,x,y,w,h,width,height){
 }
 // Remove the selected objects one after the other on a full-size copy.
 // Objects already finished are kept if a later one fails or is cancelled.
-async function eraseRoom(manual){
- const engine=$("engine").value,area=await fluxSelection(manual);
- const W=area.width,H=area.height,parts=(manual?mask:area).parts||[];
- const selected=area.getContext("2d").getImageData(0,0,W,H).data;
- const {objects,at}=splitObjects(selected,W,H,parts);
+async function eraseRoom(){
+ const engine=$("engine").value,{W,H,selected,objects,at}=fluxSelection();
  const needed=objects.length*UNITS[engine],before=await api("/api/budget");
  showBudget(before);
  if(needed>before.remaining)throw Error(count(objects.length,"objet")+" à retirer : "+count(needed,"unité nécessaire")+", "+count(before.remaining,"restante")+". Aucune génération lancée. Choisissez la qualité standard, LaMa ou une sélection plus petite.");
  const fixtures=document.createElement("canvas");fixtures.width=W;fixtures.height=H;
- const fg=fixtures.getContext("2d",{willReadFrequently:true}),keep=roomMasks.get(manual?mask:area);
+ const fg=fixtures.getContext("2d",{willReadFrequently:true}),keep=roomMasks.get(mask);
  if(keep){fg.imageSmoothingEnabled=false;fg.drawImage(keep,0,0,W,H)}
  const reference=!$("referenceBox").hidden&&$("reference").files[0]?await createImageBitmap($("reference").files[0]):null;
  let guide=null;
@@ -413,7 +398,7 @@ async function eraseRoom(manual){
  const work=document.createElement("canvas");work.width=W;work.height=H;
  const g=work.getContext("2d",{willReadFrequently:true});g.drawImage(sourceBitmap,0,0);
  const unit=Math.max(W,H)/1024,grow=Math.max(1,2*unit),feather=Number($("feather").value)*unit;
- let done=0,doubtful=0,note="",stopped=false;
+ let done=0,kept=0,doubtful=0,note="",stopped=false,spare=before.remaining-needed;
  const stop=$("stopLama");
  stop.hidden=false;stop.onclick=()=>{stopped=true;stop.hidden=true;$("status").textContent="Arrêt après l’objet en cours…"};
  try{
@@ -437,19 +422,35 @@ async function eraseRoom(manual){
    const og=overlay.getContext("2d"),red=og.createImageData(w,h);
    for(let i=0;i<alpha.length;i++)if(alpha[i]){red.data[4*i]=239;red.data[4*i+1]=66;red.data[4*i+2]=58;red.data[4*i+3]=200}
    og.putImageData(red,0,0);
-   const input=scaled(work,x,y,w,h,inputWidth,inputHeight),f=new FormData();
-   f.append("image",await toBlob(input,"image/jpeg",.95),"image.jpg");
-   input.getContext("2d").drawImage(overlay,0,0,inputWidth,inputHeight);
-   f.append("guide",await toBlob(input,"image/jpeg",.92),"guide.jpg");
-   if(guide)f.append("reference",guide,"reference.jpg");
-   f.append("engine",engine);f.append("width",width);f.append("height",height);
-   try{
+   const source=g.getImageData(x,y,w,h);
+   const attempt=async prefilled=>{
+    const input=scaled(work,x,y,w,h,inputWidth,inputHeight),ig=input.getContext("2d"),f=new FormData();
+    let first=input;
+    if(prefilled){
+     // Second try: the object is no longer visible to the model.
+     const hole=document.createElement("canvas");hole.width=w;hole.height=h;
+     hole.getContext("2d").putImageData(new ImageData(fillHole(source.data,alpha,w,h),w,h),0,0);
+     first=scaled(hole,0,0,w,h,inputWidth,inputHeight);
+    }
+    f.append("image",await toBlob(first,"image/jpeg",.95),"image.jpg");
+    ig.drawImage(overlay,0,0,inputWidth,inputHeight);
+    f.append("guide",await toBlob(input,"image/jpeg",.92),"guide.jpg");
+    if(guide)f.append("reference",guide,"reference.jpg");
+    f.append("engine",engine);f.append("width",width);f.append("height",height);
     const img=await decodeResult((await api("/api/erase",f)).image);
-    const generated=scaled(img,0,0,img.naturalWidth,img.naturalHeight,w,h).getContext("2d").getImageData(0,0,w,h).data;
-    const frame=g.getImageData(x,y,w,h);
-    const field=colorField(frame.data,generated,distance,w,h,grow,grow+feather+14*unit,waiting);
-    blendPatch(frame.data,generated,alpha,field,w,h);
-    g.putImageData(frame,x,y);
+    return scaled(img,0,0,img.naturalWidth,img.naturalHeight,w,h).getContext("2d").getImageData(0,0,w,h).data;
+   };
+   try{
+    let generated=await attempt(false),same=stillThere(source.data,generated,own,w,h);
+    if(same&&engine==="flux"&&spare>0&&!stopped){
+     spare--;$("status").textContent="Objet "+(n+1)+" sur "+objects.length+" : second essai…";
+     generated=await attempt(true);same=stillThere(source.data,generated,own,w,h);
+    }
+    // Never paste a distorted copy of an object the model refused to remove.
+    if(same){kept++;continue}
+    const field=colorField(source.data,generated,distance,w,h,grow,grow+feather+14*unit,waiting);
+    blendPatch(source.data,generated,alpha,field,w,h);
+    g.putImageData(source,x,y);
     done++;if(field.mismatch>.35)doubtful++;
    }catch(e){
     if(!done)throw e;
@@ -457,8 +458,8 @@ async function eraseRoom(manual){
    }
   }
  }finally{stop.hidden=true;stop.onclick=null}
- if(!done)throw Error("Traitement arrêté avant la première génération.");
- return {blob:await toBlob(work),info:count(done,"objet retiré")+" sur "+objects.length+"."+(note?" "+note:"")+(doubtful?" Raccords à vérifier sur "+count(doubtful,"zone")+".":"")};
+ if(!done)throw Error(kept?"Le modèle n’a retiré aucun objet. Essayez la qualité haute ou agrandissez la sélection.":"Traitement arrêté avant la première génération.");
+ return {blob:await toBlob(work),info:count(done,"objet retiré")+" sur "+objects.length+"."+(kept?" "+count(kept,"objet")+" que le modèle n’a pas su retirer, laissé"+(kept>1?"s":"")+" à l’identique.":"")+(note?" "+note:"")+(doubtful?" Raccords à vérifier sur "+count(doubtful,"zone")+".":"")};
 }
 async function stageRoom(){
  const size=modelInput(w,h),f=new FormData();
@@ -602,7 +603,7 @@ async function renderBedroom(canvas,local,src){
   $("correction").hidden=false;
   return direct||$("fidelity").checked?fixedRoom:rawRoom;
 }
-function clearResult(){$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}if(step===3)setStep(2,false);else updateSteps()}function editMode(){clearResult();mask.hidden=!$("targeted").checked||!photo;$("maskTools").hidden=!$("targeted").checked} $("targeted").onchange=()=>{finishSam();editMode()};$("clear").onclick=()=>{if(busy)return;finishSam();mask.parts=[];clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height)};$("paint").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{drawing=false;previous=null};const view=$("view"),slider=$("range");
+function clearResult(){$("fullLamaBox").hidden=true;$("fullLama").checked=false;$("switcher").hidden=true;drag=null;resetCorrection();$("after").hidden=$("range").hidden=$("download").hidden=$("divider").hidden=true;$("view").classList.remove("compare");if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null}if(step===3)setStep(2,false);else updateSteps()}function editMode(){clearResult();mask.hidden=$("maskTools").hidden=!removing()||!photo;updatePlan()} $("clear").onclick=()=>{if(busy)return;finishSam();mask.parts=[];clearResult();mask.hidden=false;ctx.clearRect(0,0,mask.width,mask.height);roomMasks.delete(mask);updatePlan()};$("paint").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;erasing=false;samClickMode=false};$("erase").onclick=()=>{if(busy)return;finishSam();clearResult();mask.hidden=false;erasing=true;samClickMode=false};function stroke(e){const b=mask.getBoundingClientRect(),p={x:(e.clientX-b.left)*mask.width/b.width,y:(e.clientY-b.top)*mask.height/b.height};ctx.globalCompositeOperation=erasing?"destination-out":"source-over";ctx.strokeStyle=ctx.fillStyle="#ef423a";ctx.lineWidth=Number($("brush").value)*mask.width/b.width;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(previous?.x??p.x,previous?.y??p.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();previous=p}mask.onpointerdown=e=>{if(busy)return;if(samClickMode){const b=mask.getBoundingClientRect();selectSamAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,e.shiftKey?0:1);return;}drawing=true;previous=null;mask.setPointerCapture(e.pointerId);stroke(e)};mask.onpointermove=e=>{if(drawing)stroke(e)};mask.onpointerup=mask.onpointercancel=()=>{if(drawing)updatePlan();drawing=false;previous=null};const view=$("view"),slider=$("range");
 let drag=null;
 const motion=matchMedia("(prefers-reduced-motion: reduce)");
 function renderSplit(){
@@ -665,7 +666,6 @@ function settings(){
   "Photo envoyée à Cloudflare. Coût : "+count(units,"unité")+" par "+(stage?"image.":"objet retiré.");
  $("fluxTools").hidden=local||stage;
  $("advanced").hidden=stage||local&&mode!=="empty";
- if(local||stage)$("targeted").checked=false;
  if(local){drawing=false;mask.parts=[];ctx.clearRect(0,0,mask.width,mask.height)}
  setStatus(photo?"Photo prête.":"");
  finishSam();editMode();
@@ -678,11 +678,11 @@ $("removeRef").onclick=()=>{resetReference();clearResult()};
 async function load(f){if(!f||busy)return;try{const img=await createImageBitmap(f);if(img.width*img.height>24000000){img.close();throw Error("Photo trop grande")}if(sourceBitmap){sourceBitmap.close();resetReference()}if(sourceBitmap)$("roomKind").value="auto";roomMasks.delete(mask);mask.parts=[];sourceBitmap=img;samSession=null;floorSelection=null;samCache=null;samClickMode=false;mask.width=img.width;mask.height=img.height;const scale=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const s=1024/Math.max(img.width,img.height);w=Math.max(256,Math.round(img.width*s/32)*32);h=Math.max(256,Math.round(img.height*s/32)*32);if(original)URL.revokeObjectURL(original);original=URL.createObjectURL(f);$('before').src=original;$('before').hidden=false;$('placeholder').hidden=true;$('generate').disabled=false;$('autoMask').disabled=false;editMode();setStatus('Photo prête.');setStep(2)}catch(e){report('Photo illisible ou trop grande (24 mégapixels au maximum).')}}$('drop').onclick=()=>$('file').click();$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';load(f)};$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};$('drop').ondragleave=()=>$('drop').classList.remove('over');$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files[0])};
 $("generate").onclick=async()=>{
  if(busy||!photo)return;
- const mode=$("mode").value,stage=mode==="stage",local=$("engine").value==="lama",targeted=!local&&!stage&&$("targeted").checked;
+ const mode=$("mode").value,stage=mode==="stage",local=$("engine").value==="lama";
+ if(removing()&&!fluxSelection().objects.length)return detect();
  if(!local&&!$("password").value){report("Saisissez votre mot de passe.");$("password").focus();return}
- if(targeted&&!ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v>0)){report("Sélectionnez les objets à retirer avant de générer.");return}
  finishSam();
- const start=performance.now(),controls=["engine","mode","roomKind","reference","removeRef","targeted","autoMask","samEnabled","samClick","samPlus","samMinus","samDone","paint","erase","clear","brush","feather","password","generate","file","drop","printFile","removePrint","fidelity"];
+ const start=performance.now(),controls=["engine","mode","roomKind","reference","removeRef","autoMask","samEnabled","samClick","samPlus","samMinus","samDone","paint","erase","clear","brush","feather","password","generate","file","drop","printFile","removePrint","fidelity"];
  busy=true;printRevision++;controls.forEach(id=>$(id).disabled=true);updateSteps();
  setStatus("Traitement en cours…");
  try{
@@ -732,7 +732,7 @@ if(local){
   try{src=await correctRoom(src,!$("reference").files.length)}catch(error){console.warn("Correction indisponible",error)}
  }
 }else{
- const {blob,info}=stage?await stageRoom():await eraseRoom(targeted);
+ const {blob,info}=stage?await stageRoom():await eraseRoom();
  clearResult();
  outputURL=src=URL.createObjectURL(blob);localTiming=" "+info;
 }
@@ -1395,15 +1395,21 @@ async function runLama(selection,prior=null){const S=512,N=S*S,scale=Math.min(S/
  }
  p.putImageData(d,0,0);const crop=document.createElement("canvas");crop.width=W;crop.height=H;crop.getContext("2d").drawImage(c,X,Y,W,H,0,0,W,H);if(prior)return guidedFinish(prior,selection,crop);
  return composite(crop.toDataURL("image/png"),selection)}
-let segmenterPromise, floorSelection=null, samPromise=null, samCache=null, samClickMode=false;
+let floorSelection=null, samPromise=null, samCache=null, samClickMode=false;
 async function getSam(){if(!samPromise)samPromise=(async()=>{const lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");const {env,SamModel,AutoProcessor,RawImage}=lib;env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+"/model-files/";env.remotePathTemplate="{model}/resolve/{revision}/";env.backends.onnx.wasm.numThreads=1;const id="Xenova/sam-vit-base",revision="e3c2fb674505d8153f119fcfb17f4308cd792796";const model=await SamModel.from_pretrained(id,{revision,device:"wasm",dtype:"q8",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement SAM : "+Math.round(p.progress||0)+" %"}});const processor=await AutoProcessor.from_pretrained(id,{revision});return {model,processor,RawImage}})().catch(e=>{samPromise=null;throw e});return samPromise}
 async function samCandidates(points,interactive=false,box=null){const {model,processor,RawImage}=await getSam();if(!samCache||samCache.url!==original){const image=await RawImage.fromBlob(await (await fetch(original)).blob());const initial=await processor(image);const embeddings=await model.get_image_embeddings(initial);samCache={url:original,image,embeddings}}const {image,embeddings}=samCache;const inputs=await processor(image,box?{input_boxes:[[[box.xmin*image.width,box.ymin*image.height,box.xmax*image.width,box.ymax*image.height]]]}:{input_points:interactive?[[points.map(p=>[p[0]*image.width,p[1]*image.height])]]:[points.map(p=>[[p[0]*image.width,p[1]*image.height]])],...(interactive?{input_labels:[[points.map(p=>p[2])]]}:{})});const outputs=await model({...inputs,...embeddings});const masks=await processor.post_process_masks(outputs.pred_masks,inputs.original_sizes,inputs.reshaped_input_sizes);const t=masks[0],dims=t.dims,H=dims.at(-2),W=dims.at(-1),K=dims.at(-3),N=W*H;if(t.data.length!==(interactive?1:points.length)*K*N)throw Error("Dimensions SAM inattendues");return {W,H,K,N,data:t.data,scores:outputs.iou_scores.data}}
 function samCanvas(W,H,data,offset){const c=document.createElement("canvas");c.width=W;c.height=H;const p=c.getContext("2d"),d=p.createImageData(W,H);for(let i=0;i<W*H;i++){d.data[4*i]=239;d.data[4*i+1]=66;d.data[4*i+2]=58;d.data[4*i+3]=data[offset+i]?255:0}p.putImageData(d,0,0);return c}
 let owlPromise;
-async function detectOwl(union,segments){if(!owlPromise)owlPromise=(async()=>{const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+"/model-files/";env.remotePathTemplate="{model}/resolve/{revision}/";env.backends.onnx.wasm.numThreads=1;return pipeline("zero-shot-object-detection","Xenova/owlvit-base-patch32",{revision:"main",dtype:"q8",device:"wasm",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement OWL-ViT : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})})().catch(e=>{owlPromise=null;throw e});const detector=await owlPromise;const labels=$("mode").value==="declutter"?["small box","lamp","pillow"]:["bed frame","bed","headboard","mattress","pillow","desk","writing table","table","chair","upholstered bench","bench","ottoman","cabinet","bedside table","nightstand","television","rug","desk lamp","lamp","sofa","wardrobe"];$("status").textContent="OWL-ViT : localisation du mobilier…";const results=(await detector(original,labels,{threshold:.12,percentage:true})).flat().map(o=>({...o,pass:"global"}));
+// Keep instance masks small: up to 32 per photo.
+function smallMask(r,k){
+ const s=Math.min(1,480/Math.max(r.W,r.H)),width=Math.max(1,Math.round(r.W*s)),height=Math.max(1,Math.round(r.H*s)),data=new Uint8Array(width*height);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)data[y*width+x]=r.data[k*r.N+Math.floor((y+.5)*r.H/height)*r.W+Math.floor((x+.5)*r.W/width)]?255:0;
+ return {data,width,height,channels:1};
+}
+async function detectOwl(union,instances){if(!owlPromise)owlPromise=(async()=>{const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+"/model-files/";env.remotePathTemplate="{model}/resolve/{revision}/";env.backends.onnx.wasm.numThreads=1;return pipeline("zero-shot-object-detection","Xenova/owlvit-base-patch32",{revision:"main",dtype:"q8",device:"wasm",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement OWL-ViT : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})})().catch(e=>{owlPromise=null;throw e});const detector=await owlPromise;const labels=$("mode").value==="declutter"?["small box","lamp","pillow"]:["bed frame","bed","headboard","mattress","pillow","desk","writing table","table","chair","upholstered bench","bench","ottoman","cabinet","bedside table","nightstand","television","tv stand","wall shelf","bookcase","laundry basket","rug","desk lamp","lamp","sofa","wardrobe"];$("status").textContent="OWL-ViT : localisation du mobilier…";const results=(await detector(original,labels,{threshold:.12,percentage:true})).flat().map(o=>({...o,pass:"global"}));
 const src=await createImageBitmap(await (await fetch(original)).blob());
 try{const tiles=[[0,0,.62,1],[.38,0,1,1],[0,.38,.62,1],[.38,.38,1,1]];for(let i=0;i<tiles.length;i++){const [x0,y0,x1,y1]=tiles[i];$("status").textContent="OWL-ViT : analyse agrandie "+(i+1)+"/"+tiles.length;await new Promise(r=>setTimeout(r,0));const c=document.createElement("canvas");c.width=Math.round(src.width*(x1-x0));c.height=Math.round(src.height*(y1-y0));c.getContext("2d").drawImage(src,src.width*x0,src.height*y0,src.width*(x1-x0),src.height*(y1-y0),0,0,c.width,c.height);try{const items=(await detector(c.toDataURL("image/jpeg",.94),labels,{threshold:.16,percentage:true})).flat();for(const o of items){if(!o.box)continue;const b=o.box;if((x0>0&&b.xmin<.025)||(y0>0&&b.ymin<.025)||(x1<1&&b.xmax>.975)||(y1<1&&b.ymax>.975))continue;results.push({...o,pass:"zoom",box:{xmin:x0+b.xmin*(x1-x0),xmax:x0+b.xmax*(x1-x0),ymin:y0+b.ymin*(y1-y0),ymax:y0+b.ymax*(y1-y0)}})}}catch(e){$("diagnostics").textContent+="\nZoom "+(i+1)+" : "+e.message;break}}}finally{src.close()}
-$("diagnostics").textContent+="\nPropositions zoom : "+results.filter(o=>o.pass==="zoom").length;$("diagnostics").textContent+="\nOWL-ViT : "+results.length+" propositions. ";const boxes=results.filter(o=>o.box&&[o.box.xmin,o.box.xmax,o.box.ymin,o.box.ymax].every(Number.isFinite)).sort((a,b)=>b.score-a.score);const chosen=[];for(const o of boxes){const b=o.box,A=(b.xmax-b.xmin)*(b.ymax-b.ymin);if(A<.001||A>.55||b.xmax<=0||b.ymax<=0||b.xmin>=1||b.ymin>=1)continue;b.xmin=Math.max(0,b.xmin);b.ymin=Math.max(0,b.ymin);b.xmax=Math.min(1,b.xmax);b.ymax=Math.min(1,b.ymax);if(chosen.some(c=>{const d=c.box,I=Math.max(0,Math.min(b.xmax,d.xmax)-Math.max(b.xmin,d.xmin))*Math.max(0,Math.min(b.ymax,d.ymax)-Math.max(b.ymin,d.ymin));return I/(A+(d.xmax-d.xmin)*(d.ymax-d.ymin)-I)>.65}))continue;chosen.push(o);if(chosen.length>=32)break}if(!chosen.length)throw Error("OWL-ViT : aucun objet fiable");const out=document.createElement("canvas");out.width=union.width;out.height=union.height;const p=out.getContext("2d");let good=0;for(let j=0;j<chosen.length;j++){const o=chosen[j],b=o.box,x=(b.xmin+b.xmax)/2,y=(b.ymin+b.ymax)/2;$("status").textContent="SAM : "+(j+1)+"/"+chosen.length+" — "+o.label;await new Promise(r=>setTimeout(r,0));let r;try{r=await samCandidates([[x,y]],false,b)}catch(e){r=await samCandidates([[x,y]])}let best=-1,score=-Infinity;for(let k=0;k<r.K;k++){let area=0,inside=0;const off=k*r.N;for(let yy=0;yy<r.H;yy+=3)for(let xx=0;xx<r.W;xx+=3)if(r.data[off+yy*r.W+xx]){area++;if(xx/r.W>=b.xmin-.025&&xx/r.W<=b.xmax+.025&&yy/r.H>=b.ymin-.025&&yy/r.H<=b.ymax+.025)inside++}const ratio=area/(Math.ceil(r.W/3)*Math.ceil(r.H/3));if(!area||inside/area<.85||ratio>.5||ratio<(b.xmax-b.xmin)*(b.ymax-b.ymin)*.15)continue;const coverage=ratio/((b.xmax-b.xmin)*(b.ymax-b.ymin));const v=(r.scores[k]||0)+inside/area+.22*Math.min(coverage,1);if(v>score){score=v;best=k}}if(best>=0){p.drawImage(samCanvas(r.W,r.H,r.data,best*r.N),0,0,out.width,out.height);good++}}if(!good)throw Error("OWL-ViT/SAM : aucun masque accepté");const u=union.getContext("2d");u.drawImage(out,0,0);$("diagnostics").textContent+="\nOWL-ViT/SAM : "+good+"/"+chosen.length+" objets ajoutés au masque hybride.";return good}
+$("diagnostics").textContent+="\nPropositions zoom : "+results.filter(o=>o.pass==="zoom").length;$("diagnostics").textContent+="\nOWL-ViT : "+results.length+" propositions. ";const boxes=results.filter(o=>o.box&&[o.box.xmin,o.box.xmax,o.box.ymin,o.box.ymax].every(Number.isFinite)).sort((a,b)=>b.score-a.score);const chosen=[];for(const o of boxes){const b=o.box,A=(b.xmax-b.xmin)*(b.ymax-b.ymin);if(A<.001||A>.55||b.xmax<=0||b.ymax<=0||b.xmin>=1||b.ymin>=1)continue;b.xmin=Math.max(0,b.xmin);b.ymin=Math.max(0,b.ymin);b.xmax=Math.min(1,b.xmax);b.ymax=Math.min(1,b.ymax);if(chosen.some(c=>{const d=c.box,I=Math.max(0,Math.min(b.xmax,d.xmax)-Math.max(b.xmin,d.xmin))*Math.max(0,Math.min(b.ymax,d.ymax)-Math.max(b.ymin,d.ymin));return I/(A+(d.xmax-d.xmin)*(d.ymax-d.ymin)-I)>.65}))continue;chosen.push(o);if(chosen.length>=32)break}if(!chosen.length)throw Error("OWL-ViT : aucun objet fiable");const out=document.createElement("canvas");out.width=union.width;out.height=union.height;const p=out.getContext("2d");let good=0;for(let j=0;j<chosen.length;j++){const o=chosen[j],b=o.box,x=(b.xmin+b.xmax)/2,y=(b.ymin+b.ymax)/2;$("status").textContent="SAM : "+(j+1)+"/"+chosen.length+" — "+o.label;await new Promise(r=>setTimeout(r,0));let r;try{r=await samCandidates([[x,y]],false,b)}catch(e){r=await samCandidates([[x,y]])}let best=-1,score=-Infinity;for(let k=0;k<r.K;k++){let area=0,inside=0;const off=k*r.N;for(let yy=0;yy<r.H;yy+=3)for(let xx=0;xx<r.W;xx+=3)if(r.data[off+yy*r.W+xx]){area++;if(xx/r.W>=b.xmin-.025&&xx/r.W<=b.xmax+.025&&yy/r.H>=b.ymin-.025&&yy/r.H<=b.ymax+.025)inside++}const ratio=area/(Math.ceil(r.W/3)*Math.ceil(r.H/3));if(!area||inside/area<.85||ratio>.5||ratio<(b.xmax-b.xmin)*(b.ymax-b.ymin)*.15)continue;const coverage=ratio/((b.xmax-b.xmin)*(b.ymax-b.ymin));const v=(r.scores[k]||0)+inside/area+.22*Math.min(coverage,1);if(v>score){score=v;best=k}}if(best>=0){p.drawImage(samCanvas(r.W,r.H,r.data,best*r.N),0,0,out.width,out.height);instances.push({label:o.label,mask:smallMask(r,best)});good++}}if(!good)throw Error("OWL-ViT/SAM : aucun masque accepté");const u=union.getContext("2d");u.drawImage(out,0,0);$("diagnostics").textContent+="\nOWL-ViT/SAM : "+good+"/"+chosen.length+" objets ajoutés au masque hybride.";return good}
 async function refineWithSam(union,selected,segments){
 const W=320,H=Math.max(1,Math.round(W*union.height/union.width)),N=W*H;
 function raster(m){const c=document.createElement("canvas");c.width=m.width;c.height=m.height;const p=c.getContext("2d"),d=p.createImageData(m.width,m.height);for(let i=0;i<m.width*m.height;i++)d.data[4*i+3]=m.data[i*m.channels]>=128?255:0;p.putImageData(d,0,0);const t=document.createElement("canvas");t.width=W;t.height=H;const u=t.getContext("2d");u.drawImage(c,0,0,W,H);const a=u.getImageData(0,0,W,H).data;return Uint8Array.from({length:N},(_,i)=>a[4*i+3]>=128?1:0)}
@@ -1416,11 +1422,11 @@ for(let j=0;j<chosen.length;j++){const job=chosen[j];$("status").textContent="Co
 const target=union.getContext("2d");const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;const p=tmp.getContext("2d");p.drawImage(union,0,0,W,H);const old=p.getImageData(0,0,W,H).data;for(let i=0;i<N;i++)accepted[i]|=(old[4*i+3]>=128&&!removed[i])?1:0;const refined=samCanvas(W,H,accepted,0);target.clearRect(0,0,union.width,union.height);target.drawImage(refined,0,0,union.width,union.height);$("diagnostics").textContent+="\nSAM : "+good+"/"+chosen.length+" zones affinées automatiquement.";return good;
 }
 let samSession=null,samLabel=1;
-function finishSam(){if(samSession?.part)(mask.parts??=[]).push(samSession.part);samSession=null;samClickMode=false}
-function startSam(label){if(!photo||busy)return;$("targeted").checked=true;editMode();if(!samSession){if(!label){$("status").textContent="Commencez par un point à inclure.";return}const base=document.createElement("canvas");base.width=mask.width;base.height=mask.height;base.getContext("2d").drawImage(mask,0,0);samSession={base,points:[]}}samLabel=label;samClickMode=true;$("status").textContent=label?"Cliquez sur le meuble à inclure.":"Cliquez sur la zone à exclure."}
+function finishSam(){if(samSession?.part)(mask.parts??=[]).push(samSession.part);samSession=null;samClickMode=false;$("samTools").hidden=true}
+function startSam(label){if(!photo||busy)return;editMode();$("samTools").hidden=false;if(!samSession){if(!label){$("status").textContent="Commencez par un point à inclure.";return}const base=document.createElement("canvas");base.width=mask.width;base.height=mask.height;base.getContext("2d").drawImage(mask,0,0);samSession={base,points:[]}}samLabel=label;samClickMode=true;$("status").textContent=label?"Cliquez sur le meuble à inclure.":"Cliquez sur la zone à exclure."}
 $("samClick").onclick=()=>{if(busy)return;finishSam();startSam(1)};
-$("samPlus").onclick=()=>startSam(1);$("samMinus").onclick=()=>startSam(0);$("samDone").onclick=()=>{if(busy)return;finishSam();$("status").textContent="Meuble validé. Vous pouvez sélectionner le suivant."};
-async function selectSamAt(x,y,label){if(busy||!photo||!samSession)return;busy=true;const controls=["engine","autoMask","generate","file","targeted","mode","samClick","samPlus","samMinus","samDone"];controls.forEach(id=>$(id).disabled=true);const session=samSession;const next=[...session.points,[Math.max(0,Math.min(.99999,x)),Math.max(0,Math.min(.99999,y)),label===0?0:samLabel]];try{if(next.length>24)throw Error("Validez le meuble avant de poursuivre.");if(!next.some(p=>p[2]===1))throw Error("Ajoutez d’abord un point positif.");$("status").textContent="SAM : affinage multipoint…";const r=await samCandidates(next,true);let best=-1,score=-Infinity;for(let k=0;k<r.K;k++){const off=k*r.N;let area=0;for(let i=0;i<r.N;i++)area+=r.data[off+i]?1:0;if(area/r.N>.42||area/r.N<.0005)continue;const matches=next.every(p=>Boolean(r.data[off+Math.min(r.H-1,Math.floor(p[1]*r.H))*r.W+Math.min(r.W-1,Math.floor(p[0]*r.W))])===Boolean(p[2]));if(matches&&r.scores[k]>score){score=r.scores[k];best=k}}if(best<0)throw Error("Aucun contour ne respecte tous les points. Dernier clic ignoré.");ctx.globalCompositeOperation="source-over";ctx.clearRect(0,0,mask.width,mask.height);ctx.drawImage(session.base,0,0);ctx.drawImage(samCanvas(r.W,r.H,r.data,best*r.N),0,0,mask.width,mask.height);session.points=next;session.part={mask:{data:Uint8Array.from({length:r.N},(_,i)=>r.data[best*r.N+i]?255:0),width:r.W,height:r.H,channels:1}};$("status").textContent=next.length+" point(s) SAM. Ajoutez ou excluez une zone, puis validez le meuble."}catch(e){$("status").textContent="SAM : "+e.message}finally{busy=false;controls.forEach(id=>$(id).disabled=false)}}
+$("samPlus").onclick=()=>startSam(1);$("samMinus").onclick=()=>startSam(0);$("samDone").onclick=()=>{if(busy)return;finishSam();updatePlan();$("status").textContent="Meuble validé. Vous pouvez sélectionner le suivant."};
+async function selectSamAt(x,y,label){if(busy||!photo||!samSession)return;busy=true;const controls=["engine","autoMask","generate","file","mode","samClick","samPlus","samMinus","samDone"];controls.forEach(id=>$(id).disabled=true);const session=samSession;const next=[...session.points,[Math.max(0,Math.min(.99999,x)),Math.max(0,Math.min(.99999,y)),label===0?0:samLabel]];try{if(next.length>24)throw Error("Validez le meuble avant de poursuivre.");if(!next.some(p=>p[2]===1))throw Error("Ajoutez d’abord un point positif.");$("status").textContent="SAM : affinage multipoint…";const r=await samCandidates(next,true);let best=-1,score=-Infinity;for(let k=0;k<r.K;k++){const off=k*r.N;let area=0;for(let i=0;i<r.N;i++)area+=r.data[off+i]?1:0;if(area/r.N>.42||area/r.N<.0005)continue;const matches=next.every(p=>Boolean(r.data[off+Math.min(r.H-1,Math.floor(p[1]*r.H))*r.W+Math.min(r.W-1,Math.floor(p[0]*r.W))])===Boolean(p[2]));if(matches&&r.scores[k]>score){score=r.scores[k];best=k}}if(best<0)throw Error("Aucun contour ne respecte tous les points. Dernier clic ignoré.");ctx.globalCompositeOperation="source-over";ctx.clearRect(0,0,mask.width,mask.height);ctx.drawImage(session.base,0,0);ctx.drawImage(samCanvas(r.W,r.H,r.data,best*r.N),0,0,mask.width,mask.height);session.points=next;session.part={mask:{data:Uint8Array.from({length:r.N},(_,i)=>r.data[best*r.N+i]?255:0),width:r.W,height:r.H,channels:1}};$("status").textContent=next.length+" point(s) SAM. Ajoutez ou excluez une zone, puis validez le meuble."}catch(e){$("status").textContent="SAM : "+e.message}finally{busy=false;controls.forEach(id=>$(id).disabled=false);updatePlan()}}
 // Extend furniture contours on a small working grid. Protect windows and
 // curtains; add larger margins on the floor side for feet and cast shadows.
 function extendFurniture(union,segments,plan){
@@ -1933,15 +1939,32 @@ async function sideViews(segments,segmenter,coverage,plan){
  return extra;
 }
 
-function roomSegmenter(){
-  if(!segmenterPromise)segmenterPromise=(async()=>{let lib;try{lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2")}catch(e){try{lib=await import("https://esm.sh/@huggingface/transformers@3.7.2")}catch(e){throw Error("Bibliothèque IA inaccessible (CDN). Vérifiez les bloqueurs de contenu.")}}const {pipeline,env,RawImage}=lib;env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+'/model-files/';env.remotePathTemplate='{model}/resolve/{revision}/';env.backends.onnx.wasm.numThreads=1;let detector;try{const base=location.origin+"/model-files/Xenova/segformer-b0-finetuned-ade-512-512/resolve/63d300a3407d18a85b0662c05536a02fb848ecfc/";for(const name of ["config.json","preprocessor_config.json"]){let response;try{response=await fetch(base+name,{cache:"no-cache"})}catch(e){throw Error("Accès réseau impossible : "+base+name)}if(!response.ok)throw Error("HTTP "+response.status+" : "+base+name);await response.json()}detector=await pipeline("image-segmentation","Xenova/segformer-b0-finetuned-ade-512-512",{device:"wasm",dtype:"fp32",revision:"63d300a3407d18a85b0662c05536a02fb848ecfc",progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement IA : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})}catch(e){throw Error("Chargement modèle/ONNX : "+e.message)}return async(url,opts)=>detector(await RawImage.fromBlob(await (await fetch(url)).blob()),opts)})().catch(e=>{segmenterPromise=null;throw e});
-  return segmenterPromise;
+// B0 is calibrated for the local LaMa pipeline. FLUX uses the larger B4, which
+// outlines whole beds, cabinets and shelves far more reliably.
+const SEGMENTERS={
+ b0:{id:"Xenova/segformer-b0-finetuned-ade-512-512",revision:"63d300a3407d18a85b0662c05536a02fb848ecfc",dtype:"fp32"},
+ b4:{id:"Xenova/segformer-b4-finetuned-ade-512-512",revision:"0f92f0b465567a1a1f004ec33110992b6158edbc",dtype:"q8"}
+};
+const segmenterPromises={};
+function roomSegmenter(name="b0"){
+ const {id,revision,dtype}=SEGMENTERS[name];
+ return segmenterPromises[name]??=(async()=>{
+  let lib;
+  try{lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2")}
+  catch{try{lib=await import("https://esm.sh/@huggingface/transformers@3.7.2")}catch{throw Error("Bibliothèque IA inaccessible (CDN). Vérifiez les bloqueurs de contenu.")}}
+  const {pipeline,env,RawImage}=lib;
+  env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=location.origin+"/model-files/";env.remotePathTemplate="{model}/resolve/{revision}/";env.backends.onnx.wasm.numThreads=1;
+  let detector;
+  try{detector=await pipeline("image-segmentation",id,{device:"wasm",dtype,revision,progress_callback:p=>{if(p.status==="progress")$("status").textContent="Téléchargement IA : "+(p.file||"")+" "+Math.round(p.progress||0)+" %"}})}
+  catch(e){throw Error("Chargement du modèle de détection : "+e.message)}
+  return async(url,opts)=>detector(await RawImage.fromBlob(await (await fetch(url)).blob()),opts);
+ })().catch(e=>{delete segmenterPromises[name];throw e});
 }
 async function detectFurniture(mask,automatic){
   roomMasks.delete(mask);mask.parts=[];
  const ctx=mask.getContext("2d");
  $("status").textContent="Chargement du détecteur local (première utilisation plus longue)…";
-  const segmenter=await roomSegmenter();
+  const segmenter=await roomSegmenter(mask.fluxMask?"b4":"b0");
   $("status").textContent="Détection des objets en cours…";
   const segments=await segmenter(original,{});floorSelection=segments.find(o=>/^floor(?:,|$)/i.test(o.label))?.mask||null;
   const removable=/^(bed|couch|sofa|chair|armchair|bench|dining table|table|desk|tv|television|tv-merged|cabinet|cupboard|shelf|bookshelf|rug|carpet|pillow|blanket|teddy bear|book|clock|vase|laptop|keyboard|remote|potted plant|bottle|cup|bowl|suitcase|backpack|handbag|lamp|light|furniture-other-merged|furniture-other|floor-other-merged|basket|ottoman|stool|refrigerator|microwave|chest of drawers|wardrobe|cushion|coffee table|seat|screen|television receiver|case|buffet|counter|flowerpot|desk|countertop|coffee table|ottoman|stool|chest|nightstand)$/i;
@@ -1979,14 +2002,16 @@ async function detectFurniture(mask,automatic){
   if(living)await livingViews(mask,segments,segmenter,selected);
   if(!mask.structure&&automatic&&plan&&selected.length)selected.push(...await sideViews(segments,segmenter,coverage,plan));
   if(!selected.length&&automatic)throw Error("LaMa n’a détecté aucun meuble à retirer. Essayez une autre photo.");
-  if(!selected.length){$("targeted").checked=true;editMode();throw Error("Aucun masque de mobilier fiable. Résultats : "+segments.map(o=>o.label+" "+(o.score==null?"n/a":Math.round(o.score*100)+"%")+" / surface "+Math.round(coverage(o)*100)+"%").join("; "))}
-  if(!automatic){$("targeted").checked=true;editMode()}
+  if(!selected.length){editMode();throw Error("Aucun masque de mobilier fiable. Résultats : "+segments.map(o=>o.label+" "+(o.score==null?"n/a":Math.round(o.score*100)+"%")+" / surface "+Math.round(coverage(o)*100)+"%").join("; "))}
+  if(!automatic)editMode();
   // One entry per detected category, used to process objects one by one.
   mask.parts=selected.map(o=>({label:o.label,mask:o.mask}));
   ctx.clearRect(0,0,mask.width,mask.height);ctx.globalCompositeOperation="source-over";
   const union=document.createElement("canvas");union.width=mask.width;union.height=mask.height;const u=union.getContext("2d");
   for(const item of selected){const m=item.mask;const c=document.createElement("canvas");c.width=m.width;c.height=m.height;const p=c.getContext("2d"),d=p.createImageData(m.width,m.height);for(let i=0;i<m.width*m.height;i++){d.data[i*4]=239;d.data[i*4+1]=66;d.data[i*4+2]=58;d.data[i*4+3]=m.data[i*m.channels]>=128?255:0}p.putImageData(d,0,0);u.drawImage(c,0,0,union.width,union.height)}
-  let refined=0;if(!automatic&&$("samEnabled").checked){if(!automatic)ctx.drawImage(union,0,0);try{try{refined=await refineWithSam(union,selected,segments);refined+=await detectOwl(union,segments)}catch(e){$("diagnostics").textContent+="\nOWL-ViT : "+e.message+" — repli SegFormer/SAM.";samCache=null;samPromise=null;refined=await refineWithSam(union,selected,segments)}}catch(e){$("diagnostics").textContent+="\nSAM : "+e.message+" — SegFormer conservé."}ctx.clearRect(0,0,mask.width,mask.height)}
+  const instances=[];let refined=0;if(!automatic&&$("samEnabled").checked){if(!automatic)ctx.drawImage(union,0,0);try{try{refined=await refineWithSam(union,selected,segments);refined+=await detectOwl(union,instances)}catch(e){$("diagnostics").textContent+="\nOWL-ViT : "+e.message+" — repli SegFormer/SAM.";samCache=null;samPromise=null;refined=await refineWithSam(union,selected,segments)}}catch(e){$("diagnostics").textContent+="\nSAM : "+e.message+" — SegFormer conservé."}ctx.clearRect(0,0,mask.width,mask.height)}
+  // Whole furniture from OWL-ViT and SAM rather than category fragments.
+  if(instances.length)mask.parts=[...instances,...mask.parts];
   if(automatic&&mode==="empty"&&!mask.fluxMask&&!mask.structure)extendFurniture(union,segments,plan);
   if(!mask.structure)refineMask(union);
   else{
@@ -2011,13 +2036,14 @@ async function detectFurniture(mask,automatic){
    const name={bath:"Salle de bain / WC",kitchen:"Cuisine",living:"Pièce de vie"}[plan.kind];
    mask.roomInfo=name+" · "+selected.length+(selected.length===1?" catégorie sélectionnée. ":" catégories sélectionnées. ");
   }
-  if(!automatic)$("status").textContent=selected.map(o=>o.label).join(", ")+" : "+selected.length+" zone(s) détectée(s). "+refined+" contours affinés automatiquement. Vérifiez le masque avant de générer.";
+  if(!automatic)$("status").textContent="Détection terminée. Vérifiez la sélection rouge, complétez-la si un meuble manque, puis lancez le retrait.";
 }
-$("autoMask").onclick=async()=>{
+async function detect(){
  if(!photo||busy)return;
  finishSam();setStatus("");busy=true;updateSteps();
- const controls=["engine","autoMask","generate","file","targeted","mode","samEnabled","samClick","samPlus","samMinus","samDone"];
+ const controls=["engine","autoMask","generate","file","mode","samEnabled","samClick","samPlus","samMinus","samDone"];
  controls.forEach(id=>$(id).disabled=true);
- try{await detectFurniture(mask,false)}catch(e){$("status").textContent="Détection automatique indisponible : "+String(e.message).slice(0,2000)+". Le pinceau manuel reste disponible."}
- finally{busy=false;controls.forEach(id=>$(id).disabled=false);updateSteps()}
-};settings();</script></body></html>
+ try{await detectFurniture(mask,false)}catch(e){$("status").textContent="Détection automatique indisponible : "+String(e.message).slice(0,2000)+". Vous pouvez sélectionner les meubles en cliquant ou au pinceau."}
+ finally{busy=false;controls.forEach(id=>$(id).disabled=false);updateSteps();updatePlan()}
+}
+$("autoMask").onclick=detect;settings();</script></body></html>

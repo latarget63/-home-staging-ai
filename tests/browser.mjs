@@ -129,9 +129,11 @@ try{
  await page.keyboard.press("Tab");await page.keyboard.press("ArrowUp");
  assert.equal(await page.inputValue("#engine"),"flux");
  await page.keyboard.press("Tab");await page.keyboard.type("faux");
- await page.keyboard.press("Tab");await page.keyboard.press("Enter");
+ for(let i=0;i<12&&await page.evaluate(()=>document.activeElement.tagName)!=="SUMMARY";i++)await page.keyboard.press("Tab");
+ await page.keyboard.press("Enter");
  assert(await page.locator("#advanced").evaluate(d=>d.open));
- await page.check("#targeted");await paint(page,[sofa,table]);
+ await paint(page,[sofa,table]);await page.keyboard.press("Escape");await page.evaluate(()=>updatePlan());
+ assert.match(await text(page,"generate"),/Retirer 2 objets · 2 unités/);
  await shot(page,"2-transformation");
  await page.focus("#generate");await page.keyboard.press("Enter");await finished(page);
  assert.match(await text(page,"status"),/Mot de passe incorrect/);assert.equal(calls.length,0);
@@ -162,17 +164,22 @@ try{
  assert.equal((await compare(page,[sofa],16)).outside,0);
  failAfter=Infinity;
  db.exec("UPDATE flux_usage SET units=40");
- await page.click("#again");await page.click("#paint");await page.selectOption("#engine","quality");await page.check("#targeted");
+ await page.click("#again");await page.click("#paint");await page.selectOption("#engine","quality");assert.match(await text(page,"generate"),/26 unités/);
  const spent=calls.length;
  await page.click("#generate");await finished(page);
  assert.match(await text(page,"status"),/26 unités nécessaires, 20 restantes/);assert.equal(calls.length,spent);
 
  // 3. Automatic detection (simulated segmentation) and protected curtain.
- await page.selectOption("#engine","flux");await page.uncheck("#targeted");
+ await page.selectOption("#engine","flux");await page.click("#clear");assert.match(await text(page,"generate"),/Détecter/);
+ await page.locator("#advanced").evaluate(d=>d.open=true);await page.uncheck("#samEnabled");
  await page.evaluate(([sofa,table])=>{
   const mask=(...rects)=>{const W=150,H=100,data=new Uint8Array(W*H);for(const [x,y,w,h] of rects)for(let b=Math.round(y/10);b<Math.min(H,(y+h)/10);b++)for(let a=Math.round(x/10);a<(x+w)/10;a++)data[b*W+a]=255;return {data,width:W,height:H,channels:1}};
-  segmenterPromise=Promise.resolve(async()=>[{label:"sofa",mask:mask(sofa)},{label:"table",mask:mask(table)},{label:"wall",mask:mask([0,0,1500,510])},{label:"floor",mask:mask([430,630,450,370],[1180,630,320,370])},{label:"curtain",mask:mask([1180,0,100,1000])}]);
+  segmenterPromises.b0=segmenterPromises.b4=Promise.resolve(async()=>[{label:"sofa",mask:mask(sofa)},{label:"table",mask:mask(table)},{label:"wall",mask:mask([0,0,1500,510])},{label:"floor",mask:mask([430,630,450,370],[1180,630,320,370])},{label:"curtain",mask:mask([1180,0,100,1000])}]);
  },[sofa,table]);
+ const unpaid=calls.length;
+ await page.click("#generate");await finished(page);
+ assert.match(await text(page,"status"),/Vérifiez la sélection rouge/);assert.match(await text(page,"generate"),/Retirer 2 objets/);
+ assert.equal(calls.length,unpaid,"la détection ne doit rien dépenser");await shot(page,"2b-selection");
  await page.click("#generate");await page.waitForSelector("#step3:not([hidden])",{timeout:20000});await finished(page);
  assert.match(await text(page,"status"),/2 objets retirés sur 2/);
  const auto=await compare(page,[sofa,table],45);
@@ -207,7 +214,7 @@ try{
   await fits(name+" 1");await shot(page,name+"-1");
   await page.setInputFiles("#file",file);await page.waitForSelector("#step2:not([hidden])");
   await page.selectOption("#engine","flux");await page.fill("#password","test");
-  await page.locator("#advanced summary").first().click();await page.check("#targeted");await page.evaluate(()=>$("brush").value=60);
+  await page.click("#paint");await page.evaluate(()=>$("brush").value=60);
   await page.locator("#mask").scrollIntoViewIfNeeded();
   const b=await page.locator("#mask").boundingBox();await page.touchscreen.tap(b.x+b.width*.68,b.y+b.height*.66);
   assert(await page.evaluate(()=>ctx.getImageData(0,0,mask.width,mask.height).data.some((v,i)=>i%4===3&&v)));
